@@ -12,6 +12,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.runBlocking
 import kotliquery.queryOf
 import kotliquery.sessionOf
@@ -121,6 +122,45 @@ class SakMediatorTest {
     @BeforeEach
     fun setup() {
         testRapid.reset()
+    }
+
+    @Test
+    fun `Skal flytte behandling til ny sak dersom valgt sakid ikke er lik nåværende sakid`() {
+        val behandlingId1 = UUID.randomUUID()
+        val behandlingId2 = UUID.randomUUID()
+        val sakId1 = UUID.randomUUID()
+        val sakId2 = UUID.randomUUID()
+
+        val sakRepository =
+            mockk<SakRepository>().also {
+                every { it.hentSakIdForBehandlingId(behandlingId1) } returns sakId1
+                every { it.hentSakIdForBehandlingId(behandlingId2) } returns sakId2
+                every {
+                    it.flyttBehandling(
+                        behandlingId = behandlingId1,
+                        gammelSakId = sakId1,
+                        nySakId = sakId2,
+                    )
+                } returns 1
+            }
+
+        SakMediator(
+            personMediator = mockk(),
+            sakRepository = sakRepository,
+            rapidsConnection = mockk(),
+            behandlingKlient = mockk(),
+        ).let {
+            it.flyttTilValgtSak(behandlingId1, sakId2)
+            it.flyttTilValgtSak(behandlingId2, sakId2)
+
+            verify(exactly = 1) {
+                sakRepository.flyttBehandling(
+                    behandlingId = behandlingId1,
+                    gammelSakId = sakId1,
+                    nySakId = sakId2,
+                )
+            }
+        }
     }
 
     @Test
