@@ -95,7 +95,7 @@ class OppgaveDTOMapperTest {
                         pdlKlient,
                         relevanteJournalpostIdOppslag,
                         mockk<SaksbehandlerOppslag>().also {
-                            coEvery { it.hentSaksbehandler(TestHelper.saksbehandler.navIdent) } returns
+                            coEvery { it.hentSaksbehandlerEllerDefault(TestHelper.saksbehandler.navIdent) } returns
                                 BehandlerDTO(
                                     ident = TestHelper.saksbehandler.navIdent,
                                     fornavn = "sbfornavn",
@@ -107,7 +107,7 @@ class OppgaveDTOMapperTest {
                                             postadresse = "sbPostadresse",
                                         ),
                                 )
-                            coEvery { it.hentSaksbehandler(TestHelper.beslutter.navIdent) } returns
+                            coEvery { it.hentSaksbehandlerEllerDefault(TestHelper.beslutter.navIdent) } returns
                                 BehandlerDTO(
                                     ident = TestHelper.beslutter.navIdent,
                                     fornavn = "befornavn",
@@ -313,7 +313,7 @@ class OppgaveDTOMapperTest {
                         relevanteJournalpostIdOppslag = relevanteJournalpostIdOppslag,
                         saksbehandlerOppslag =
                             mockk<SaksbehandlerOppslag>().also {
-                                coEvery { it.hentSaksbehandler(TestHelper.saksbehandler.navIdent) } returns
+                                coEvery { it.hentSaksbehandlerEllerDefault(TestHelper.saksbehandler.navIdent) } returns
                                     BehandlerDTO(
                                         ident = TestHelper.saksbehandler.navIdent,
                                         fornavn = "sbfornavn",
@@ -325,7 +325,7 @@ class OppgaveDTOMapperTest {
                                                 postadresse = "sbPostadresse",
                                             ),
                                     )
-                                coEvery { it.hentSaksbehandler(TestHelper.beslutter.navIdent) } returns
+                                coEvery { it.hentSaksbehandlerEllerDefault(TestHelper.beslutter.navIdent) } returns
                                     BehandlerDTO(
                                         ident = TestHelper.beslutter.navIdent,
                                         fornavn = "befornavn",
@@ -497,7 +497,7 @@ class OppgaveDTOMapperTest {
                         relevanteJournalpostIdOppslag = relevanteJournalpostIdOppslag,
                         saksbehandlerOppslag =
                             mockk<SaksbehandlerOppslag>().also {
-                                coEvery { it.hentSaksbehandler(TestHelper.saksbehandler.navIdent) } returns
+                                coEvery { it.hentSaksbehandlerEllerDefault(TestHelper.saksbehandler.navIdent) } returns
                                     BehandlerDTO(
                                         ident = TestHelper.saksbehandler.navIdent,
                                         fornavn = "sbfornavn",
@@ -509,7 +509,7 @@ class OppgaveDTOMapperTest {
                                                 postadresse = "sbPostadresse",
                                             ),
                                     )
-                                coEvery { it.hentSaksbehandler(TestHelper.beslutter.navIdent) } returns
+                                coEvery { it.hentSaksbehandlerEllerDefault(TestHelper.beslutter.navIdent) } returns
                                     BehandlerDTO(
                                         ident = TestHelper.beslutter.navIdent,
                                         fornavn = "befornavn",
@@ -659,7 +659,7 @@ class OppgaveDTOMapperTest {
                         relevanteJournalpostIdOppslag = relevanteJournalpostIdOppslag,
                         saksbehandlerOppslag =
                             mockk<SaksbehandlerOppslag>().also {
-                                coEvery { it.hentSaksbehandler(TestHelper.saksbehandler.navIdent) } returns
+                                coEvery { it.hentSaksbehandlerEllerDefault(TestHelper.saksbehandler.navIdent) } returns
                                     BehandlerDTO(
                                         ident = TestHelper.saksbehandler.navIdent,
                                         fornavn = "sbfornavn",
@@ -671,7 +671,7 @@ class OppgaveDTOMapperTest {
                                                 postadresse = "sbPostadresse",
                                             ),
                                     )
-                                coEvery { it.hentSaksbehandler(TestHelper.beslutter.navIdent) } returns
+                                coEvery { it.hentSaksbehandlerEllerDefault(TestHelper.beslutter.navIdent) } returns
                                     BehandlerDTO(
                                         ident = TestHelper.beslutter.navIdent,
                                         fornavn = "befornavn",
@@ -834,7 +834,7 @@ class OppgaveDTOMapperTest {
                         relevanteJournalpostIdOppslag = relevanteJournalpostIdOppslag,
                         saksbehandlerOppslag =
                             mockk<SaksbehandlerOppslag>().also {
-                                coEvery { it.hentSaksbehandler(TestHelper.saksbehandler.navIdent) } returns
+                                coEvery { it.hentSaksbehandlerEllerDefault(TestHelper.saksbehandler.navIdent) } returns
                                     BehandlerDTO(
                                         ident = TestHelper.saksbehandler.navIdent,
                                         fornavn = "sbfornavn",
@@ -846,7 +846,7 @@ class OppgaveDTOMapperTest {
                                                 postadresse = "sbPostadresse",
                                             ),
                                     )
-                                coEvery { it.hentSaksbehandler(TestHelper.beslutter.navIdent) } returns
+                                coEvery { it.hentSaksbehandlerEllerDefault(TestHelper.beslutter.navIdent) } returns
                                     BehandlerDTO(
                                         ident = TestHelper.beslutter.navIdent,
                                         fornavn = "befornavn",

@@ -25,6 +25,8 @@ class Oppslag(
 
     suspend fun hentBehandler(ident: String): BehandlerDTO = saksbehandlerOppslag.hentSaksbehandler(ident)
 
+    suspend fun hentBehandlerMedDefault(ident: String): BehandlerDTO = saksbehandlerOppslag.hentSaksbehandlerEllerDefault(ident)
+
     fun erNødbremset(ident: String): Boolean = personRepository.erNødbremset(ident)
 
     suspend fun erSkjermetPerson(ident: String): Boolean = skjermingKlient.erSkjermetPerson(ident).getOrThrow()

@@ -120,11 +120,11 @@ internal class OppgaveDTOMapper(
             val journalpostIder = async { oppslag.hentJournalpostIder(oppgave) }
             val sisteSaksbehandlerDTO =
                 oppgave.sisteSaksbehandlerIdent?.let { saksbehandlerIdent ->
-                    async { oppslag.hentBehandler(saksbehandlerIdent) }
+                    async { oppslag.hentBehandlerMedDefault(saksbehandlerIdent) }
                 }
             val sisteBeslutterDTO =
                 oppgave.sisteBeslutterIdent?.let { beslutterIdent ->
-                    async { oppslag.hentBehandler(beslutterIdent) }
+                    async { oppslag.hentBehandlerMedDefault(beslutterIdent) }
                 }
 
             val oppgaveHistorikk =

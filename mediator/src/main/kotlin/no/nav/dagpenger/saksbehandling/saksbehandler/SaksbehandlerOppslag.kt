@@ -16,6 +16,7 @@ import io.ktor.serialization.jackson3.jackson
 import io.prometheus.metrics.core.metrics.Counter
 import io.prometheus.metrics.core.metrics.Histogram
 import io.prometheus.metrics.model.registry.PrometheusRegistry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -30,6 +31,29 @@ private val logger = KotlinLogging.logger { }
 
 interface SaksbehandlerOppslag {
     suspend fun hentSaksbehandler(navIdent: String): BehandlerDTO
+
+    suspend fun hentSaksbehandlerEllerDefault(navIdent: String): BehandlerDTO =
+        try {
+            hentSaksbehandler(navIdent)
+        } catch (e: Exception) {
+            when (e) {
+                is CancellationException -> throw e
+                else -> {
+                    logger.error(e) { "feil ved henting av saksbehandler med id $navIdent. Bruker default behandler." }
+                    BehandlerDTO(
+                        ident = navIdent,
+                        fornavn = "UKJENT",
+                        etternavn = "UKJENT",
+                        enhet =
+                            BehandlerDTOEnhetDTO(
+                                navn = "UKJENT",
+                                enhetNr = "UKJENT",
+                                postadresse = "UKJENT",
+                            ),
+                    )
+                }
+            }
+        }
 }
 
 internal class CachedSaksbehandlerOppslag(
