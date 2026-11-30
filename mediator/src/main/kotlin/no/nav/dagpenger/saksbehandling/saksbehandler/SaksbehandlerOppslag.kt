@@ -42,7 +42,7 @@ interface SaksbehandlerOppslag {
                     logger.error(e) { "feil ved henting av saksbehandler med id $navIdent. Bruker default behandler." }
                     BehandlerDTO(
                         ident = navIdent,
-                        fornavn = "UKJENT",
+                        fornavn = "UKJENT($navIdent)",
                         etternavn = "UKJENT",
                         enhet =
                             BehandlerDTOEnhetDTO(
