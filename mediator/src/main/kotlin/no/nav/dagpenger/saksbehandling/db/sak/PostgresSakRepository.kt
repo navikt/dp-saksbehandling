@@ -410,6 +410,33 @@ class PostgresSakRepository(
                 ).toSet()
         }
 
+    override fun flyttBehandling(
+        behandlingId: UUID,
+        gammelSakId: UUID,
+        nySakId: UUID,
+    ): Int =
+        databaseSession.session { session ->
+            session.run(
+                action =
+                    queryOf(
+                        //language=PostgreSQL
+                        statement =
+                            """
+                            UPDATE behandling_v1
+                            SET sak_id = :nySakId
+                            WHERE id = :behandlingId
+                            AND sak_id = :gammelSakId
+                            """.trimIndent(),
+                        paramMap =
+                            mapOf(
+                                "nySakId" to nySakId,
+                                "behandlingId" to behandlingId,
+                                "gammelSakId" to gammelSakId,
+                            ),
+                    ).asUpdate,
+            )
+        }
+
     private fun PostgresUnitOfWork.lagreBehandling(
         personId: UUID,
         sakId: UUID?,

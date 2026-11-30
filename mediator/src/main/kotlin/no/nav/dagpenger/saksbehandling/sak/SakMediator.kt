@@ -63,6 +63,21 @@ class SakMediator(
         }
     }
 
+    fun flyttTilValgtSak(
+        behandlingId: UUID,
+        valgtSakId: UUID,
+    ) {
+        val nåværendeSakId = hentSakIdForBehandlingId(behandlingId = behandlingId)
+        if (nåværendeSakId != valgtSakId) {
+            logger.info { "Flytter behandling: $behandlingId fra sak: $nåværendeSakId til sak: $valgtSakId " }
+            sakRepository.flyttBehandling(
+                behandlingId = behandlingId,
+                gammelSakId = nåværendeSakId,
+                nySakId = valgtSakId,
+            )
+        }
+    }
+
     fun opprettEllerKnyttTilSak(hendelse: SøknadsbehandlingOpprettetHendelse) {
         if (avbrytVedNødbremsetPerson(
                 ident = hendelse.ident,

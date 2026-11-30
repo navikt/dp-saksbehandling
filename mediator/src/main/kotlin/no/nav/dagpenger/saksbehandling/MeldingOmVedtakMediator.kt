@@ -25,6 +25,8 @@ class MeldingOmVedtakMediator(
             oppgave.sisteSaksbehandlerIdent
                 ?: throw RuntimeException("Oppgave ${oppgave.oppgaveId} har ingen saksbehandler")
 
+        val sakdId = sakMediator.hentSakIdForBehandlingId(oppgave.behandling.behandlingId)
+
         return coroutineScope {
             val personDeferred = async(Dispatchers.IO) { oppslag.hentPerson(oppgave.personIdent()) }
             val sisteSaksbehandler = async(Dispatchers.IO) { oppslag.hentBehandler(sisteSaksbehandler) }
@@ -32,11 +34,6 @@ class MeldingOmVedtakMediator(
                 async(Dispatchers.IO) {
                     oppgave.sisteBeslutterIdent?.let { oppslag.hentBehandler(it) }
                 }
-            val sakIdDeferred =
-                async(Dispatchers.IO) {
-                    sakMediator.hentSakIdForBehandlingId(oppgave.behandling.behandlingId)
-                }
-
             meldingOmVedtakKlient
                 .hentMeldingOmVedtakHtml(
                     person = personDeferred.await(),
@@ -45,7 +42,7 @@ class MeldingOmVedtakMediator(
                     behandlingId = oppgave.behandling.behandlingId,
                     saksbehandlerToken = saksbehandlerToken,
                     utløstAvType = oppgave.behandling.utløstAv,
-                    sakId = sakIdDeferred.await().toString(),
+                    sakId = sakdId.toString(),
                 ).getOrThrow()
         }
     }

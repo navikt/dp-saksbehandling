@@ -78,7 +78,7 @@ class OppgaveHistorikkDTOMapperTest {
                     },
                 saksbehandlerOppslag =
                     mockk<SaksbehandlerOppslag>().also {
-                        coEvery { it.hentSaksbehandler(beslutter.navIdent) } returns
+                        coEvery { it.hentSaksbehandlerEllerDefault(beslutter.navIdent) } returns
                             BehandlerDTO(
                                 ident = beslutter.navIdent,
                                 fornavn = "fornavn",
@@ -147,7 +147,7 @@ class OppgaveHistorikkDTOMapperTest {
                     },
                 saksbehandlerOppslag =
                     mockk<SaksbehandlerOppslag>().also {
-                        coEvery { it.hentSaksbehandler(saksbehandler.navIdent) } returns
+                        coEvery { it.hentSaksbehandlerEllerDefault(saksbehandler.navIdent) } returns
                             BehandlerDTO(
                                 ident = saksbehandler.navIdent,
                                 fornavn = "fornavn",
@@ -197,7 +197,7 @@ class OppgaveHistorikkDTOMapperTest {
                     },
                 saksbehandlerOppslag =
                     mockk<SaksbehandlerOppslag>().also {
-                        coEvery { it.hentSaksbehandler(saksbehandler.navIdent) } returns
+                        coEvery { it.hentSaksbehandlerEllerDefault(saksbehandler.navIdent) } returns
                             BehandlerDTO(
                                 ident = saksbehandler.navIdent,
                                 fornavn = "fornavn",
@@ -247,7 +247,7 @@ class OppgaveHistorikkDTOMapperTest {
                     },
                 saksbehandlerOppslag =
                     mockk<SaksbehandlerOppslag>().also {
-                        coEvery { it.hentSaksbehandler(saksbehandler.navIdent) } returns
+                        coEvery { it.hentSaksbehandlerEllerDefault(saksbehandler.navIdent) } returns
                             BehandlerDTO(
                                 ident = saksbehandler.navIdent,
                                 fornavn = "fornavn",
@@ -299,7 +299,7 @@ class OppgaveHistorikkDTOMapperTest {
                     },
                 saksbehandlerOppslag =
                     mockk<SaksbehandlerOppslag>().also {
-                        coEvery { it.hentSaksbehandler(saksbehandler.navIdent) } returns
+                        coEvery { it.hentSaksbehandlerEllerDefault(saksbehandler.navIdent) } returns
                             BehandlerDTO(
                                 ident = saksbehandler.navIdent,
                                 fornavn = "fornavn",
@@ -350,7 +350,7 @@ class OppgaveHistorikkDTOMapperTest {
                     },
                 saksbehandlerOppslag =
                     mockk<SaksbehandlerOppslag>().also {
-                        coEvery { it.hentSaksbehandler(saksbehandler.navIdent) } returns
+                        coEvery { it.hentSaksbehandlerEllerDefault(saksbehandler.navIdent) } returns
                             BehandlerDTO(
                                 ident = saksbehandler.navIdent,
                                 fornavn = "fornavn",
@@ -555,14 +555,14 @@ class OppgaveHistorikkDTOMapperTest {
                     },
                 saksbehandlerOppslag =
                     mockk<SaksbehandlerOppslag>().also {
-                        coEvery { it.hentSaksbehandler("saksbehandlerIdent") } returns
+                        coEvery { it.hentSaksbehandlerEllerDefault("saksbehandlerIdent") } returns
                             BehandlerDTO(
                                 ident = "saksbehandlerIdent",
                                 fornavn = "saksbehandlerFornavn",
                                 etternavn = "saksbehandlerEtternavn",
                                 enhet = enhet,
                             )
-                        coEvery { it.hentSaksbehandler("beslutterIdent") } returns
+                        coEvery { it.hentSaksbehandlerEllerDefault("beslutterIdent") } returns
                             BehandlerDTO(
                                 ident = "beslutterIdent",
                                 fornavn = "beslutterFornavn",

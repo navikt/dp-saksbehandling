@@ -135,6 +135,44 @@ class PostgresSakRepositoryTest {
         }
 
     @Test
+    fun `Skal kunne flytte en behandling til en valgt sakId`() {
+        DBTestHelper.withPerson(person) { dataSource ->
+            val behandlingId = behandlingId1iSak1
+            val gammelSakId = sak1.sakId
+            val nySakId = sak2.sakId
+
+            val sakRepository = PostgresSakRepository(DatabaseSession(dataSource))
+            sakRepository.lagre(sakHistorikk)
+
+            sakRepository
+                .hentSakHistorikk(behandlingId = behandlingId)
+                .hentSak(gammelSakId)
+                .behandlinger()
+                .single { it.behandlingId == behandlingId }
+                .behandlingId shouldBe behandlingId
+
+            sakRepository.flyttBehandling(
+                behandlingId = behandlingId,
+                gammelSakId = gammelSakId,
+                nySakId = nySakId,
+            ) shouldBe 1
+
+            sakRepository
+                .hentSakHistorikk(behandlingId = behandlingId)
+                .hentSak(nySakId)
+                .behandlinger()
+                .single { it.behandlingId == behandlingId }
+                .behandlingId shouldBe behandlingId
+
+            sakRepository
+                .hentSakHistorikk(behandlingId = behandlingId)
+                .hentSak(gammelSakId)
+                .behandlinger()
+                .singleOrNull { it.behandlingId == behandlingId } shouldBe null
+        }
+    }
+
+    @Test
     fun `Skal kunne hente sakHistorikk for en bestemt behandlingId`() {
         DBTestHelper.withPerson(person) { dataSource ->
             val sakRepository = PostgresSakRepository(DatabaseSession(dataSource))

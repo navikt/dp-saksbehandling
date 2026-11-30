@@ -10,6 +10,7 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.HttpHeaders
 import io.ktor.serialization.jackson3.jackson
 import io.prometheus.metrics.model.registry.PrometheusRegistry
+import kotlinx.coroutines.CancellationException
 import no.nav.dagpenger.ktor.client.metrics.PrometheusMetricsPlugin
 import no.nav.dagpenger.pdl.PDLPerson
 import no.nav.dagpenger.pdl.PDLPerson.AdressebeskyttelseGradering.FORTROLIG
@@ -92,8 +93,13 @@ internal class PDLHttpKlient(
                     ),
                 )
             }.onFailure { e ->
-                logger.error { "Feil ved henting av personopplysninger fra PDL. Se sikkerlogg" }
-                sikkerLogg.error(e) { "Feil ved henting av personopplysninger for ident $ident" }
+                when (e) {
+                    is CancellationException -> throw e
+                    else -> {
+                        logger.error { "Feil ved henting av personopplysninger fra PDL. Se sikkerlogg" }
+                        sikkerLogg.error(e) { "Feil ved henting av personopplysninger for ident $ident" }
+                    }
+                }
             }
 }
 
@@ -110,7 +116,12 @@ internal fun defaultHttpClient(
     install(ContentNegotiation) {
         jackson {
             applyDefault()
-            changeDefaultPropertyInclusion { JsonInclude.Value.construct(JsonInclude.Include.NON_NULL, JsonInclude.Include.USE_DEFAULTS) }
+            changeDefaultPropertyInclusion {
+                JsonInclude.Value.construct(
+                    JsonInclude.Include.NON_NULL,
+                    JsonInclude.Include.USE_DEFAULTS,
+                )
+            }
         }
     }
 
