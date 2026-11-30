@@ -150,6 +150,12 @@ class InnsendingMediator(
 
         innsending.ferdigstill(innsendingFerdigstiltHendelse)
         oppgaveMediator.ferdigstillOppgave(innsendingFerdigstiltHendelse)
+        hendelse.valgtSakId()?.let { valgtSakId ->
+            sakMediator.flyttTilValgtSak(
+                behandlingId = hendelse.innsendingId,
+                valgtSakId = valgtSakId,
+            )
+        }
         innsendingRepository.lagre(innsending)
         publiserInnsendingFerdigstiltHendelse(hendelse, innsending)
     }
