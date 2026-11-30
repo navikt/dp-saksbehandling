@@ -4,6 +4,10 @@ import kotliquery.Row
 import kotliquery.queryOf
 import no.nav.dagpenger.saksbehandling.Behandling
 import no.nav.dagpenger.saksbehandling.HendelseBehandler
+import no.nav.dagpenger.saksbehandling.HendelseBehandler.DpBehandling.Ferietillegg
+import no.nav.dagpenger.saksbehandling.HendelseBehandler.Intern.Innsending
+import no.nav.dagpenger.saksbehandling.HendelseBehandler.Intern.Klage
+import no.nav.dagpenger.saksbehandling.HendelseBehandler.Intern.Tilbakekreving
 import no.nav.dagpenger.saksbehandling.Sak
 import no.nav.dagpenger.saksbehandling.SakHistorikk
 import no.nav.dagpenger.saksbehandling.db.DatabaseSession
@@ -127,9 +131,9 @@ class PostgresSakRepository(
                         """
                         SELECT      sak.id
                         FROM        sak_v2 sak
-                        JOIN        person_v1 per               ON sak.person_id = per.id
-                        JOIN        behandling_v1 beh           ON beh.sak_id    = sak.id
-                        LEFT JOIN   nodbremset_person_v1 nod    ON nod.person_id = per.id
+                        JOIN        person_v1 per               ON sak.person_id     = per.id
+                        JOIN        behandling_v1 beh           ON beh.sak_id        = sak.id
+                        LEFT JOIN   nodbremset_person_v1 nod    ON nod.person_id     = per.id
                         WHERE       per.ident = :ident
                         AND         nod.person_id IS NULL
                         AND         sak.er_dp_sak
@@ -151,7 +155,10 @@ class PostgresSakRepository(
                     paramMap =
                         mapOf(
                             "ident" to ident,
-                            "ferietillegg" to HendelseBehandler.DpBehandling.Ferietillegg.name,
+                            "ferietillegg" to Ferietillegg.name,
+                            "klage" to Klage.name,
+                            "tilbakekreving" to Tilbakekreving.name,
+                            "innsending" to Innsending.name,
                         ),
                 ).map { row ->
                     row.uuid("id")

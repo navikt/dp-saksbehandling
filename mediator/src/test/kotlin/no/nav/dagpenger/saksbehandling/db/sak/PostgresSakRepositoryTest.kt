@@ -31,23 +31,23 @@ class PostgresSakRepositoryTest {
 
     private val oppgaveId = UUIDv7.ny()
     private val søknadIdSak1 = UUIDv7.ny()
-    private val behandlingId1iSak1 = UUIDv7.ny()
-    private val behandling1iSak1 =
+    private val behandlingIdForSøknad1iSak1 = UUIDv7.ny()
+    private val behandlingAvSøknad1iSak1 =
         Behandling(
-            behandlingId = behandlingId1iSak1,
+            behandlingId = behandlingIdForSøknad1iSak1,
             utløstAv = HendelseBehandler.DpBehandling.Søknad,
             opprettet = nå.minusDays(1),
             oppgaveId = oppgaveId,
             hendelse =
                 SøknadsbehandlingOpprettetHendelse(
                     søknadId = søknadIdSak1,
-                    behandlingId = behandlingId1iSak1,
+                    behandlingId = behandlingIdForSøknad1iSak1,
                     ident = DBTestHelper.dbTestPerson.ident,
                     opprettet = nå,
                     basertPåBehandling = null,
                 ),
         )
-    private val behandling2iSak1 =
+    private val behandlingAvSøknad2iSak1 =
         Behandling(
             behandlingId = UUIDv7.ny(),
             utløstAv = HendelseBehandler.DpBehandling.Søknad,
@@ -57,50 +57,74 @@ class PostgresSakRepositoryTest {
 
     private val søknadId1Sak2 = UUIDv7.ny()
     private val søknadId2Sak2 = UUIDv7.ny()
-    private val behandlingId1iSak2 = UUIDv7.ny()
-    private val behandlingId2iSak2 = UUIDv7.ny()
-    private val behandling1iSak2 =
+    private val behandlingIdForSøknad1iSak2 = UUIDv7.ny()
+    private val behandlingIdForSøknad2iSak2 = UUIDv7.ny()
+    private val behandlingAvSøknad1iSak2 =
         Behandling(
-            behandlingId = behandlingId1iSak2,
+            behandlingId = behandlingIdForSøknad1iSak2,
             utløstAv = HendelseBehandler.DpBehandling.Søknad,
             opprettet = nå,
             hendelse =
                 SøknadsbehandlingOpprettetHendelse(
                     søknadId = søknadId1Sak2,
-                    behandlingId = behandlingId1iSak1,
+                    behandlingId = behandlingIdForSøknad1iSak1,
                     ident = DBTestHelper.dbTestPerson.ident,
                     opprettet = nå,
                     basertPåBehandling = null,
                 ),
         )
-    private val behandling2iSak2 =
+    private val behandlingAvSøknad2iSak2 =
         Behandling(
-            behandlingId = behandlingId2iSak2,
+            behandlingId = behandlingIdForSøknad2iSak2,
             utløstAv = HendelseBehandler.DpBehandling.Søknad,
             opprettet = nå,
             hendelse =
                 SøknadsbehandlingOpprettetHendelse(
                     søknadId = søknadId2Sak2,
-                    behandlingId = behandlingId2iSak2,
+                    behandlingId = behandlingIdForSøknad2iSak2,
                     ident = DBTestHelper.dbTestPerson.ident,
                     opprettet = nå,
-                    basertPåBehandling = behandlingId1iSak2,
+                    basertPåBehandling = behandlingIdForSøknad1iSak2,
                 ),
+        )
+    private val behandlingAvKlageISak2 =
+        Behandling(
+            behandlingId = UUIDv7.ny(),
+            utløstAv = HendelseBehandler.Intern.Klage,
+            opprettet = nå,
+            hendelse = TomHendelse,
+        )
+    private val behandlingAvInnsendingISak2 =
+        Behandling(
+            behandlingId = UUIDv7.ny(),
+            utløstAv = HendelseBehandler.Intern.Innsending,
+            opprettet = nå,
+            hendelse = TomHendelse,
+        )
+    private val behandlingAvTilbakekervingISak2 =
+        Behandling(
+            behandlingId = UUIDv7.ny(),
+            utløstAv = HendelseBehandler.Intern.Tilbakekreving,
+            opprettet = nå,
+            hendelse = TomHendelse,
         )
     private val sak1 =
         Sak(
             opprettet = nå,
         ).also {
-            it.leggTilBehandling(behandling1iSak1)
-            it.leggTilBehandling(behandling2iSak1)
+            it.leggTilBehandling(behandlingAvSøknad1iSak1)
+            it.leggTilBehandling(behandlingAvSøknad2iSak1)
         }
     private val sak2 =
         Sak(
             opprettet = nå,
         ).also {
             // Emulerer out of order lesing
-            it.leggTilBehandling(behandling2iSak2)
-            it.leggTilBehandling(behandling1iSak2)
+            it.leggTilBehandling(behandlingAvSøknad2iSak2)
+            it.leggTilBehandling(behandlingAvSøknad1iSak2)
+            it.leggTilBehandling(behandlingAvKlageISak2)
+            it.leggTilBehandling(behandlingAvInnsendingISak2)
+            it.leggTilBehandling(behandlingAvTilbakekervingISak2)
         }
     private val sakHistorikk =
         SakHistorikk(
@@ -115,8 +139,8 @@ class PostgresSakRepositoryTest {
         DBTestHelper.withPerson(person) { dataSource ->
             val sakRepository = PostgresSakRepository(DatabaseSession(dataSource))
             sakRepository.lagre(sakHistorikk)
-            this.leggTilOppgave(oppgaveId, behandling1iSak1.behandlingId)
-            val sakHistorikkFraDB = sakRepository.hentSakHistorikk(behandlingId1iSak1)
+            this.leggTilOppgave(oppgaveId, behandlingAvSøknad1iSak1.behandlingId)
+            val sakHistorikkFraDB = sakRepository.hentSakHistorikk(behandlingIdForSøknad1iSak1)
             sakHistorikkFraDB shouldBe sakHistorikk
         }
     }
@@ -126,7 +150,7 @@ class PostgresSakRepositoryTest {
         DBTestHelper.withPerson(person) { dataSource ->
             val sakRepository = PostgresSakRepository(DatabaseSession(dataSource))
             sakRepository.lagre(sakHistorikk)
-            this.leggTilOppgave(oppgaveId, behandling1iSak1.behandlingId)
+            this.leggTilOppgave(oppgaveId, behandlingAvSøknad1iSak1.behandlingId)
             val sakHistorikkFraDB = sakRepository.hentSakHistorikk(person.ident)
 
             sakHistorikkFraDB shouldBe sakHistorikk
@@ -137,7 +161,7 @@ class PostgresSakRepositoryTest {
                 .first()
                 .behandlinger()
                 .first()
-                .behandlingId shouldBe behandling2iSak2.behandlingId
+                .behandlingId shouldBe behandlingAvTilbakekervingISak2.behandlingId
         }
     }
 
@@ -146,7 +170,7 @@ class PostgresSakRepositoryTest {
         DBTestHelper.withPerson(person) { dataSource ->
             val sakRepository = PostgresSakRepository(DatabaseSession(dataSource))
             sakRepository.lagre(sakHistorikk)
-            this.leggTilOppgave(oppgaveId, behandling1iSak1.behandlingId)
+            this.leggTilOppgave(oppgaveId, behandlingAvSøknad1iSak1.behandlingId)
             val sakHistorikkFraDB = sakRepository.hentSakHistorikk(person.ident)
 
             sakHistorikkFraDB shouldBe sakHistorikk
@@ -163,11 +187,11 @@ class PostgresSakRepositoryTest {
                 hendelse = TomHendelse,
             )
         DBTestHelper.withBehandlinger(
-            behandlinger = listOf(behandling1iSak1, behandling2iSak1, klageBehandling),
+            behandlinger = listOf(behandlingAvSøknad1iSak1, behandlingAvSøknad2iSak1, klageBehandling),
         ) { dataSource ->
             val sakRepository = PostgresSakRepository(DatabaseSession(dataSource))
             this.leggTilOppgave(
-                behandlingId = behandling1iSak1.behandlingId,
+                behandlingId = behandlingAvSøknad1iSak1.behandlingId,
                 tilstand = Oppgave.FerdigBehandlet,
                 tilstandslogg =
                     OppgaveTilstandslogg(
@@ -181,7 +205,7 @@ class PostgresSakRepositoryTest {
                     ),
             )
             this.leggTilOppgave(
-                behandlingId = behandling2iSak1.behandlingId,
+                behandlingId = behandlingAvSøknad2iSak1.behandlingId,
                 tilstand = Oppgave.FerdigBehandlet,
                 tilstandslogg =
                     OppgaveTilstandslogg(
@@ -234,6 +258,8 @@ class PostgresSakRepositoryTest {
                 }
             val sakRepository = PostgresSakRepository(DatabaseSession(dataSource))
             sakRepository.lagre(sakHistorikkMedFerietillegg)
+            dataSource.opprettOppgaveForBehandling(behandlingId = behandlingAvSøknad1iSak1.behandlingId)
+            dataSource.opprettOppgaveForBehandling(behandlingId = behandlingFerietillegg.behandlingId)
             val sakHistorikkFraDB = sakRepository.hentSakHistorikk(person.ident)
 
             // Sjekker at saker og behandling blir sortert kronologisk, med nyeste sak og behandling først
@@ -241,7 +267,8 @@ class PostgresSakRepositoryTest {
                 .alleSaker()
                 .first()
                 .behandlinger()
-                .single() shouldBe behandlingFerietillegg
+                .single()
+                .behandlingId shouldBe behandlingFerietillegg.behandlingId
 
             sakRepository.finnSisteDagpengeSakId(person.ident) shouldBe null
 
@@ -286,6 +313,7 @@ class PostgresSakRepositoryTest {
                 }
             val sakRepository = PostgresSakRepository(DatabaseSession(dataSource))
             sakRepository.lagre(sakHistorikk)
+            dataSource.opprettOppgaveForBehandling(behandlingId = behandlingAvSøknad1iSak1.behandlingId)
             val sakHistorikkFraDB = sakRepository.hentSakHistorikk(person.ident)
             sakHistorikkFraDB.alleSaker().size shouldBe 1
 
@@ -297,14 +325,15 @@ class PostgresSakRepositoryTest {
 
             sakHistorikkFraDB.leggTilSak(andreSak)
             sakRepository.lagre(sakHistorikkFraDB)
-
+            dataSource.opprettOppgaveForBehandling(behandlingId = andreBehandling.behandlingId)
             val sakHistorikkFraDBEtterNySak = sakRepository.hentSakHistorikk(person.ident)
             sakHistorikkFraDBEtterNySak.alleSaker().size shouldBe 2
 
             // Sjekker at saker blir sortert kronologisk, med nyeste sak først
             sakHistorikkFraDBEtterNySak
                 .alleSaker()
-                .first() shouldBe andreSak
+                .first()
+                .sakId shouldBe andreSak.sakId
 
             sakRepository.finnSisteDagpengeSakId(person.ident) shouldBe andreSak.sakId
         }
@@ -344,6 +373,9 @@ class PostgresSakRepositoryTest {
                 }
             val sakRepository = PostgresSakRepository(DatabaseSession(dataSource))
             sakRepository.lagre(sakHistorikk)
+            sak1.behandlinger().forEach { behandlet ->
+                dataSource.opprettOppgaveForBehandling(behandlingId = behandlet.behandlingId)
+            }
             val sakHistorikkFraDB = sakRepository.hentSakHistorikk(person.ident)
             sakHistorikkFraDB.alleSaker().size shouldBe 1
 
@@ -359,6 +391,7 @@ class PostgresSakRepositoryTest {
 
             sakHistorikkFraDB.leggTilSak(andreSak)
             sakRepository.lagre(sakHistorikkFraDB)
+            dataSource.opprettOppgaveForBehandling(behandlingId = andreBehandling.behandlingId)
 
             val sakHistorikkFraDBEtterNySak = sakRepository.hentSakHistorikk(person.ident)
             sakHistorikkFraDBEtterNySak.alleSaker().size shouldBe 2
@@ -366,7 +399,8 @@ class PostgresSakRepositoryTest {
             // Sjekker at saker blir sortert kronologisk, med nyeste sak først
             sakHistorikkFraDBEtterNySak
                 .alleSaker()
-                .first() shouldBe andreSak
+                .first()
+                .sakId shouldBe andreSak.sakId
 
             sakRepository.finnSisteDagpengeSakId(person.ident) shouldBe null
         }
@@ -432,13 +466,13 @@ class PostgresSakRepositoryTest {
             val sakRepository = PostgresSakRepository(DatabaseSession(ds))
 
             sakRepository.merkSakenSomDpSak(sak1.sakId, true)
-            sakRepository.hentSakIdForBehandlingId(behandling1iSak1.behandlingId) shouldBe sak1.sakId
-            sakRepository.hentDagpengerSakIdForBehandlingId(behandling1iSak1.behandlingId) shouldBe sak1.sakId
+            sakRepository.hentSakIdForBehandlingId(behandlingAvSøknad1iSak1.behandlingId) shouldBe sak1.sakId
+            sakRepository.hentDagpengerSakIdForBehandlingId(behandlingAvSøknad1iSak1.behandlingId) shouldBe sak1.sakId
 
             sakRepository.merkSakenSomDpSak(sak1.sakId, false)
-            sakRepository.hentSakIdForBehandlingId(behandling1iSak1.behandlingId) shouldBe sak1.sakId
+            sakRepository.hentSakIdForBehandlingId(behandlingAvSøknad1iSak1.behandlingId) shouldBe sak1.sakId
             shouldThrow<DataNotFoundException> {
-                sakRepository.hentDagpengerSakIdForBehandlingId(behandling1iSak1.behandlingId) shouldBe sak1.sakId
+                sakRepository.hentDagpengerSakIdForBehandlingId(behandlingAvSøknad1iSak1.behandlingId) shouldBe sak1.sakId
             }
         }
     }
@@ -448,10 +482,14 @@ class PostgresSakRepositoryTest {
         DBTestHelper.withSaker(saker = listOf(sak1, sak2)) { ds ->
             val sakRepository = PostgresSakRepository(DatabaseSession(ds))
 
-            ds.opprettOppgaveForBehandling(behandlingId = behandling1iSak1.behandlingId)
-            ds.opprettOppgaveForBehandling(behandlingId = behandling2iSak1.behandlingId)
-            ds.opprettOppgaveForBehandling(behandlingId = behandling1iSak2.behandlingId)
-            ds.opprettOppgaveForBehandling(behandlingId = behandling2iSak2.behandlingId)
+            ds.opprettOppgaveForBehandling(behandlingId = behandlingAvSøknad1iSak1.behandlingId)
+            ds.opprettOppgaveForBehandling(behandlingId = behandlingAvSøknad2iSak1.behandlingId)
+            ds.opprettOppgaveForBehandling(behandlingId = behandlingAvSøknad1iSak2.behandlingId)
+            ds.opprettOppgaveForBehandling(behandlingId = behandlingAvSøknad2iSak2.behandlingId)
+
+            ds.opprettOppgaveForBehandling(behandlingId = behandlingAvKlageISak2.behandlingId)
+            ds.opprettOppgaveForBehandling(behandlingId = behandlingAvInnsendingISak2.behandlingId)
+            ds.opprettOppgaveForBehandling(behandlingId = behandlingAvTilbakekervingISak2.behandlingId)
 
             sakRepository.finnSisteDagpengeSakId(ident = person.ident) shouldBe null
 
@@ -461,10 +499,10 @@ class PostgresSakRepositoryTest {
             sakRepository.merkSakenSomDpSak(sakId = sak2.sakId, erDpSak = true)
             sakRepository.finnSisteDagpengeSakId(ident = person.ident) shouldBe sak2.sakId
 
-            ds.avbrytOppgave(behandlingId = behandling2iSak2.behandlingId)
+            ds.avbrytOppgave(behandlingId = behandlingAvSøknad2iSak2.behandlingId)
             sakRepository.finnSisteDagpengeSakId(ident = person.ident) shouldBe sak2.sakId
 
-            ds.avbrytOppgave(behandlingId = behandling1iSak2.behandlingId)
+            ds.avbrytOppgave(behandlingId = behandlingAvSøknad1iSak2.behandlingId)
             sakRepository.finnSisteDagpengeSakId(ident = person.ident) shouldBe sak1.sakId
         }
     }
