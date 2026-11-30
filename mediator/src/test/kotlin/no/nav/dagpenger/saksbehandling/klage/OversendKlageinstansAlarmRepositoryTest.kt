@@ -11,6 +11,7 @@ import no.nav.dagpenger.saksbehandling.db.klage.KlageOpplysningerMapper.tilJson
 import org.junit.jupiter.api.Test
 import org.postgresql.util.PGobject
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import javax.sql.DataSource
 import kotlin.random.Random
 
@@ -25,7 +26,7 @@ class OversendKlageinstansAlarmRepositoryTest {
 
     @Test
     fun `Skal hente oversendelser til klageinstans som ikke er ferdigstilt innen 1 time`() {
-        val nå = LocalDateTime.now()
+        val nå = LocalDateTime.parse(LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES).toString()).plusSeconds(1)
         val enTimeSiden = nå.minusHours(1)
         val toTimerSiden = nå.minusHours(2)
         val littMindreEnnEnTimeSiden = nå.minusMinutes(59)

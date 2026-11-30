@@ -137,7 +137,7 @@ class PostgresSakRepositoryTest {
     @Test
     fun `Skal kunne flytte en behandling til en valgt sakId`() {
         DBTestHelper.withPerson(person) { dataSource ->
-            val behandlingId = behandlingId1iSak1
+            val behandlingId = behandlingIdForSøknad1iSak1
             val gammelSakId = sak1.sakId
             val nySakId = sak2.sakId
 
