@@ -149,6 +149,7 @@ class PostgresSakRepository(
                             WHERE  opp.behandling_id = beh.id
                             AND    opp.tilstand = 'AVBRUTT'
                         )
+                        AND beh.utlost_av NOT IN (:klage, :tilbakekreving, :innsending)
                         ORDER BY beh.id DESC
                         LIMIT 1
                         """.trimIndent(),
