@@ -42,4 +42,10 @@ interface SakRepository {
     )
 
     fun behandlingIderSomKanPåklages(sakId: UUID): Set<UUID>
+
+    fun flyttBehandling(
+        behandlingId: UUID,
+        gammelSakId: UUID,
+        nySakId: UUID,
+    ): Int
 }
