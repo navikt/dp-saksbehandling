@@ -65,7 +65,7 @@ internal class BehandlingsresultatMottakForUtsending(
                         ),
                     behandlingsresultat = behandlingsresultat,
                 )
-            val skipSetBehandlingId = setOf<UUID>(UUID.fromString("019c47bb-bf42-78e8-b695-19474094c704"))
+            val skipSetBehandlingId = setOf<UUID>(UUID.fromString("01a1e372-f279-7453-862f-5fc7cfbfc820"))
             if (vedtakFattetHendelse.behandlingId in skipSetBehandlingId) {
                 logger.info { "Skipper behandlingId: ${vedtakFattetHendelse.behandlingId} fra BehandlingsresultatMottakForUtsending" }
                 return
