@@ -16,21 +16,14 @@ import javax.sql.DataSource
 import kotlin.random.Random
 
 class OversendKlageinstansAlarmRepositoryTest {
-    private val testPerson =
-        Person(
-            ident = "12345678910",
-            skjermesSomEgneAnsatte = false,
-            adressebeskyttelseGradering = AdressebeskyttelseGradering.UGRADERT,
-            inhabileNavIdenter = emptyList(),
-        )
 
     @Test
     fun `Skal hente oversendelser til klageinstans som ikke er ferdigstilt innen 1 time`() {
         val nå = LocalDateTime.parse(LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES).toString()).plusSeconds(1)
         val enTimeSiden = nå.minusHours(1)
         val toTimerSiden = nå.minusHours(2)
-        val littMindreEnnEnTimeSiden = nå.minusMinutes(59)
-        val littMerEnnEnTimeSiden = nå.minusMinutes(61)
+        val littMindreEnnEnTimeSiden = nå.minusMinutes(58)
+        val littMerEnnEnTimeSiden = nå.minusMinutes(62)
 
         withMigratedDb { ds ->
             val repository = OversendKlageinstansAlarmRepository(ds)

@@ -150,8 +150,8 @@ class SakMediatorTest {
             rapidsConnection = mockk(),
             behandlingKlient = mockk(),
         ).let {
-            it.flyttTilValgtSak(behandlingId1, sakId2)
-            it.flyttTilValgtSak(behandlingId2, sakId2)
+            it.flyttBehandlingTilValgtSakHvisEndret(behandlingId1, sakId2)
+            it.flyttBehandlingTilValgtSakHvisEndret(behandlingId2, sakId2)
 
             verify(exactly = 1) {
                 sakRepository.flyttBehandling(
@@ -159,6 +159,72 @@ class SakMediatorTest {
                     gammelSakId = sakId1,
                     nySakId = sakId2,
                 )
+            }
+        }
+    }
+
+    @Test
+    fun `Skal flytte behandling til valgt sak dersom valgt sakid ikke er lik nåværende sakid og publisere hendelse`() {
+        val behandlingId1 = UUID.randomUUID()
+        val behandlingId2 = UUID.randomUUID()
+        val sakId1 = UUID.randomUUID()
+        val sakId2 = UUID.randomUUID()
+        val ident = "12345612345"
+        val journalpostId1 = "JP1"
+        val journalpostId2 = "JP2"
+        val sakRepository =
+            mockk<SakRepository>().also {
+                every { it.hentSakIdForBehandlingId(behandlingId1) } returns sakId1
+                every { it.hentSakIdForBehandlingId(behandlingId2) } returns sakId2
+                every {
+                    it.flyttBehandling(
+                        behandlingId = behandlingId1,
+                        gammelSakId = sakId1,
+                        nySakId = sakId2,
+                    )
+                } returns 1
+            }
+
+        SakMediator(
+            personMediator = mockk(),
+            sakRepository = sakRepository,
+            rapidsConnection = testRapid,
+            behandlingKlient = mockk(),
+        ).let {
+            it.flyttBehandlingTilValgtSakOgPubliserValgtSakForInnsending(
+                behandlingId = behandlingId1,
+                valgtSakId = sakId2,
+                ident = ident,
+                journalpostId = journalpostId1,
+            )
+            it.flyttBehandlingTilValgtSakOgPubliserValgtSakForInnsending(
+                behandlingId = behandlingId2,
+                valgtSakId = sakId2,
+                ident = ident,
+                journalpostId = journalpostId2,
+            )
+
+            verify(exactly = 1) {
+                sakRepository.flyttBehandling(
+                    behandlingId = behandlingId1,
+                    gammelSakId = sakId1,
+                    nySakId = sakId2,
+                )
+            }
+            testRapid.inspektør.size shouldBe 2
+            testRapid.inspektør.message(0).let { jsonNode ->
+                jsonNode["@event_name"].stringValue() shouldBe "valgt_sak_id_for_innsending"
+                jsonNode["behandlingId"].asUUID() shouldBe behandlingId1
+                jsonNode["valgtSakId"].asUUID() shouldBe sakId2
+                jsonNode["ident"].stringValue() shouldBe ident
+                jsonNode["journalpostId"].stringValue() shouldBe journalpostId1
+            }
+            testRapid.inspektør.message(1).let { jsonNode ->
+                jsonNode["@event_name"].stringValue() shouldBe "valgt_sak_id_for_innsending"
+                jsonNode["behandlingId"].asUUID() shouldBe behandlingId2
+                jsonNode["valgtSakId"].asUUID() shouldBe sakId2
+                jsonNode["ident"].stringValue() shouldBe ident
+                jsonNode["journalpostId"].stringValue() shouldBe journalpostId2
             }
         }
     }

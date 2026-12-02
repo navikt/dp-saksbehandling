@@ -1101,10 +1101,42 @@ paths:
             schema:
               $ref: '#/components/schemas/OppdaterKlageOpplysning'
       responses:
-        '201':
+        '204':
           description: Vellykket oppdatering av opplysning i klage
         '404':
           description: Klagen eller opplysningen ble ikke funnet
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpProblem'
+
+  /klage/{behandlingId}/flytt-til-annen-sak:
+    put:
+      summary: Flytt klage til en annen sak
+      parameters:
+        - in: path
+          name: behandlingId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlyttKlageTilAnnenSak'
+      responses:
+        '204':
+          description: Klagen er flyttet til en annen sak
+        '404':
+          description: Klagen ble ikke funnet
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpProblem'
+        default:
+          description: Feil
           content:
             application/problem+json:
               schema:
@@ -2169,6 +2201,15 @@ components:
           type: string
       required:
         - queryParams
+
+    FlyttKlageTilAnnenSak:
+      type: object
+      properties:
+        sakId:
+          type: string
+          format: uuid
+      required:
+        - sakId
 
     AvbrytOppgave:
       type: object

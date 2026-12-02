@@ -63,7 +63,7 @@ class SakMediator(
         }
     }
 
-    fun flyttTilValgtSak(
+    fun flyttBehandlingTilValgtSakHvisEndret(
         behandlingId: UUID,
         valgtSakId: UUID,
     ) {
@@ -76,6 +76,32 @@ class SakMediator(
                 nySakId = valgtSakId,
             )
         }
+    }
+
+    fun flyttBehandlingTilValgtSakOgPubliserValgtSakForInnsending(
+        behandlingId: UUID,
+        valgtSakId: UUID,
+        ident: String,
+        journalpostId: String,
+    ) {
+        flyttBehandlingTilValgtSakHvisEndret(
+            behandlingId = behandlingId,
+            valgtSakId = valgtSakId,
+        )
+        rapidsConnection.publish(
+            key = ident,
+            message =
+                JsonMessage
+                    .newMessage(
+                        mapOf(
+                            "@event_name" to "valgt_sak_id_for_innsending",
+                            "behandlingId" to behandlingId,
+                            "journalpostId" to journalpostId,
+                            "valgtSakId" to valgtSakId,
+                            "ident" to ident,
+                        ),
+                    ).toJson(),
+        )
     }
 
     fun opprettEllerKnyttTilSak(hendelse: SøknadsbehandlingOpprettetHendelse) {

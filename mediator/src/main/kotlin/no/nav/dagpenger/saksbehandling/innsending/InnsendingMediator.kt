@@ -151,7 +151,7 @@ class InnsendingMediator(
         innsending.ferdigstill(innsendingFerdigstiltHendelse)
         oppgaveMediator.ferdigstillOppgave(innsendingFerdigstiltHendelse)
         hendelse.valgtSakId()?.let { valgtSakId ->
-            sakMediator.flyttTilValgtSak(
+            sakMediator.flyttBehandlingTilValgtSakHvisEndret(
                 behandlingId = hendelse.innsendingId,
                 valgtSakId = valgtSakId,
             )

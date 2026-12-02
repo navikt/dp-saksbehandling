@@ -15,9 +15,11 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import no.nav.dagpenger.aktivitetslogg.AuditOperasjon
@@ -79,6 +81,7 @@ class KlageApiTest {
             )
     }
 
+    private val saksbehandlerToken = gyldigSaksbehandlerToken()
     private val klageBehandlingId = UUIDv7.ny()
     private val ident = "12345612345"
     private val sakId = UUIDv7.ny()
@@ -203,7 +206,6 @@ class KlageApiTest {
 
     @Test
     fun `Skal kunne opprette en klage med saksbehandlertoken`() {
-        val token = gyldigSaksbehandlerToken()
         val oppgave =
             TestHelper.lagOppgave(
                 behandling = TestHelper.lagBehandling(utløstAvType = HendelseBehandler.Intern.Klage),
@@ -230,7 +232,7 @@ class KlageApiTest {
         withKlageApi(klageMediator = mediator, auditlogg = auditlogg) {
             client
                 .post("klage/opprett-manuelt") {
-                    header(HttpHeaders.Authorization, "Bearer $token")
+                    header(HttpHeaders.Authorization, "Bearer $saksbehandlerToken")
                     header(HttpHeaders.ContentType, "application/json")
                     //language=json
                     setBody(
@@ -283,7 +285,6 @@ class KlageApiTest {
 
     @Test
     fun `Skal kunne avbryte en klage`() {
-        val token = gyldigSaksbehandlerToken()
         val notat = "Flere klager på samme vedtak"
         val avbruttHendelse =
             AvbruttHendelse(
@@ -305,7 +306,7 @@ class KlageApiTest {
         withKlageApi(klageMediator = mediator, auditlogg = auditlogg) {
             client
                 .post("klage/$klageBehandlingId/avbryt") {
-                    header(HttpHeaders.Authorization, "Bearer $token")
+                    header(HttpHeaders.Authorization, "Bearer $saksbehandlerToken")
                     header(HttpHeaders.ContentType, "application/json")
                     //language=json
                     setBody(
@@ -333,8 +334,48 @@ class KlageApiTest {
     }
 
     @Test
+    fun `Skal kunne flytte en klage til en annen sak`() {
+        val valgtSakId = UUIDv7.ny()
+        val mediator =
+            mockk<KlageMediator>().also {
+                every {
+                    it.flyttTilAnnenSak(
+                        behandlingId = klageBehandlingId,
+                        valgtSakId = valgtSakId,
+                        saksbehandler = TestHelper.saksbehandler,
+                    )
+                } just Runs
+            }
+
+        withKlageApi(klageMediator = mediator, auditlogg = TestAuditlogg()) {
+            client
+                .put("klage/$klageBehandlingId/flytt-til-annen-sak") {
+                    header(HttpHeaders.Authorization, "Bearer $saksbehandlerToken")
+                    header(HttpHeaders.ContentType, "application/json")
+                    //language=json
+                    setBody(
+                        """
+                        {
+                            "sakId": "$valgtSakId"
+                        }
+                        """.trimIndent(),
+                    )
+                }.let { response ->
+                    response.status shouldBe HttpStatusCode.NoContent
+                }
+        }
+
+        verify(exactly = 1) {
+            mediator.flyttTilAnnenSak(
+                behandlingId = klageBehandlingId,
+                valgtSakId = valgtSakId,
+                saksbehandler = TestHelper.saksbehandler,
+            )
+        }
+    }
+
+    @Test
     fun `Skal kunne ferdigstille en klage`() {
-        val saksbehandlerToken = gyldigSaksbehandlerToken()
         val mediator =
             mockk<KlageMediator>().also {
                 coEvery {
@@ -376,7 +417,6 @@ class KlageApiTest {
 
     @Test
     fun `Skal kunne ferdigstille behandling av klage med medhold (steg 1)`() {
-        val saksbehandlerToken = gyldigSaksbehandlerToken()
         val mediator =
             mockk<KlageMediator>().also {
                 coEvery {

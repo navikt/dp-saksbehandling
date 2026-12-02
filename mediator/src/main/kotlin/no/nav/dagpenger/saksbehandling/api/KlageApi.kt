@@ -14,6 +14,7 @@ import no.nav.dagpenger.saksbehandling.api.auth.authenticateSaksbehandler
 import no.nav.dagpenger.saksbehandling.api.auth.authenticateSaksbehandlerEllerLes
 import no.nav.dagpenger.saksbehandling.api.models.AvbrytKlageAarsakDTO
 import no.nav.dagpenger.saksbehandling.api.models.AvbrytKlageDTO
+import no.nav.dagpenger.saksbehandling.api.models.FlyttKlageTilAnnenSakDTO
 import no.nav.dagpenger.saksbehandling.api.models.OppdaterKlageOpplysningDTO
 import no.nav.dagpenger.saksbehandling.api.models.OpprettKlageDTO
 import no.nav.dagpenger.saksbehandling.audit.Auditlogg
@@ -73,6 +74,17 @@ fun Route.klageApi(
                                 "årsak ${avbruttHendelse.årsak}",
                         ident = klageBehandling.personIdent(),
                         saksbehandler = avbruttHendelse.utførtAv.navIdent,
+                    )
+                    call.respond(HttpStatusCode.NoContent)
+                }
+                put("flytt-til-annen-sak") {
+                    val behandlingId = call.finnUUID("behandlingId")
+                    val saksbehandler = applicationCallParser.saksbehandler(call)
+                    val valgtSakId = call.receive<FlyttKlageTilAnnenSakDTO>().sakId
+                    mediator.flyttTilAnnenSak(
+                        behandlingId = behandlingId,
+                        valgtSakId = valgtSakId,
+                        saksbehandler = saksbehandler,
                     )
                     call.respond(HttpStatusCode.NoContent)
                 }

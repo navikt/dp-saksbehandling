@@ -434,4 +434,26 @@ class KlageMediator(
             }
         }
     }
+
+    fun flyttTilAnnenSak(
+        behandlingId: UUID,
+        valgtSakId: UUID,
+        saksbehandler: Saksbehandler,
+    ) {
+        val klageBehandling = hentKlageBehandling(behandlingId = behandlingId, saksbehandler = saksbehandler)
+        val journalpostId = klageBehandling.journalpostId()
+        if (journalpostId != null) {
+            sakMediator.flyttBehandlingTilValgtSakOgPubliserValgtSakForInnsending(
+                behandlingId = behandlingId,
+                valgtSakId = valgtSakId,
+                ident = klageBehandling.personIdent(),
+                journalpostId = journalpostId,
+            )
+        } else {
+            sakMediator.flyttBehandlingTilValgtSakHvisEndret(
+                behandlingId = behandlingId,
+                valgtSakId = valgtSakId,
+            )
+        }
+    }
 }
