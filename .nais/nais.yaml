@@ -142,8 +142,8 @@ spec:
           recordApplicationTags: true
           recordClientAddress: true
         maintenance:
-          day: 1
-          hour: 4
+          day: 2
+          hour: 3
         pointInTimeRecovery: {{ db.pointInTimeRecovery }}
         tier: "{{ db.tier }}"
         type: POSTGRES_18
