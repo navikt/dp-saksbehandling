@@ -15,7 +15,7 @@ avro {
     outputCharacterEncoding.set("UTF-8")
 }
 
-val kafkaVersion = "4.4.0"
+val kafkaVersion = "8.4.1-ce"
 val confluentVersion = "8.4.1"
 
 dependencies {
