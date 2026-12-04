@@ -6,6 +6,7 @@ import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageMetadata
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.RapidsConnection
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.micrometer.core.instrument.MeterRegistry
+import no.nav.dagpenger.saksbehandling.HendelseBehandler
 import no.nav.dagpenger.saksbehandling.UtsendingSak
 import no.nav.dagpenger.saksbehandling.db.sak.SakRepository
 import no.nav.dagpenger.saksbehandling.mottak.AbstractBehandlingsresultatMottak
@@ -36,24 +37,52 @@ internal class BehandlingsresultatMottakForAutomatiskVedtakUtsending(
         metadata: MessageMetadata,
         meterRegistry: MeterRegistry,
     ) {
-        val sakId = sakRepository.hentSakIdForBehandlingId(behandlingsresultat.behandlingId).toString()
+        val hendelseType =
+            HendelseBehandler.DpBehandling.fraBehandletHendelseType(behandlingsresultat.behandletHendelseType)
 
-        if (behandlingsresultat.behandletHendelseType == "Søknad" ||
-            (
-                behandlingsresultat.behandletHendelseType in setOf("Arbeidssøkerperiode", "Meldekort") &&
-                    behandlingsresultat.førteTil == "Stans"
-            )
-        ) {
-            val vedtakFattetHendelse =
-                packet.vedtakFattetHendelse(
-                    sak =
-                        UtsendingSak(
-                            id = sakId,
-                            kontekst = "Dagpenger",
-                        ),
-                    behandlingsresultat = behandlingsresultat,
-                )
-            utsendingMediator.startUtsendingForAutomatiskVedtakFattet(vedtakFattetHendelse = vedtakFattetHendelse)
+        when (hendelseType) {
+            HendelseBehandler.DpBehandling.Søknad -> {
+                startUtsending(packet, behandlingsresultat)
+            }
+
+            HendelseBehandler.DpBehandling.Arbeidssøkerperiode -> {
+                if (behandlingsresultat.førteTil == "Stans") {
+                    startUtsending(packet, behandlingsresultat)
+                }
+            }
+
+            HendelseBehandler.DpBehandling.Meldekort -> {
+                when (behandlingsresultat.førteTil) {
+                    "Stans" -> startUtsending(packet, behandlingsresultat)
+                    "Endring" -> {
+                        if (behandlingsresultat.satsForBarnetilleggEndret) {
+                            startUtsending(packet, behandlingsresultat)
+                        }
+                    }
+                }
+            }
+
+            else -> {
+                logger.error { "Støtter ikke $hendelseType, men har gått igjennom filter" }
+                throw IllegalStateException("Støtter ikke $hendelseType, men har gått igjennom filter")
+            }
         }
+    }
+
+    private fun startUtsending(
+        packet: JsonMessage,
+        behandlingsresultat: Behandlingsresultat,
+    ) {
+        val sakId = sakRepository.hentSakIdForBehandlingId(behandlingsresultat.behandlingId).toString()
+        val vedtakFattetHendelse =
+            packet.vedtakFattetHendelse(
+                sak =
+                    UtsendingSak(
+                        id = sakId,
+                        kontekst = "Dagpenger",
+                    ),
+                behandlingsresultat = behandlingsresultat,
+            )
+        utsendingMediator.startUtsendingForAutomatiskVedtakFattet(vedtakFattetHendelse = vedtakFattetHendelse)
     }
 }

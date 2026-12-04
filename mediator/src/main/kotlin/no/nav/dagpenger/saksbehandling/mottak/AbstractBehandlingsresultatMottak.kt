@@ -38,10 +38,8 @@ internal abstract class AbstractBehandlingsresultatMottak(
             }
             validate {
                 it.requireKey("ident", "behandlingId", "behandletHendelse", "automatisk", "førteTil")
-                it.interestedIn("rettighetsperioder")
-                it.interestedIn("behandletAv")
+                it.interestedIn("rettighetsperioder", "behandletAv", "basertPå", "opplysninger")
                 it.valideringsregler()
-                it.interestedIn("basertPå")
             }
         }
 
@@ -118,6 +116,7 @@ internal data class Behandlingsresultat(
     val saksbehandlerIdent: String?,
     val beslutterIdent: String?,
     val førteTil: String,
+    val satsForBarnetilleggEndret: Boolean = false,
 ) {
     constructor(packet: JsonMessage) : this(
         behandlingId = packet["behandlingId"].asUUID(),
@@ -155,6 +154,15 @@ internal data class Behandlingsresultat(
                         harRett = it["harRett"].asBoolean(),
                     )
                 } ?: emptyList(),
+        satsForBarnetilleggEndret =
+            packet["opplysninger"]
+                .find { opplysning ->
+                    opplysning["opplysningTypeId"].asUUID() == UUID.fromString("0194881f-9428-74d5-b160-f63a4c61a23d")
+                }?.let { opplysningNode ->
+                    opplysningNode["perioder"].find { periode ->
+                        periode["opprinnelse"].stringValue() == "Ny"
+                    } != null
+                } ?: false,
     )
 
     fun vedtakFattetINySak(): Boolean = behandletHendelseType == "Søknad" && basertPåBehandlingId == null && rettighetsperioder.isNotEmpty()

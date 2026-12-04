@@ -277,6 +277,137 @@ class BehandlingsresultatMottakForAutomatiskVedtakUtsendingTest {
     }
 
     @Test
+    fun `Skal håndtere behandlingsresultat for Meldekort-hendelser automatisk behandlet med endring for barnetilleggsats`() {
+        val utsendingMediatorMock = mockk<UtsendingMediator>(relaxed = true)
+
+        BehandlingsresultatMottakForAutomatiskVedtakUtsending(
+            rapidsConnection = testRapid,
+            utsendingMediator = utsendingMediatorMock,
+            sakRepository =
+                mockk<SakRepository>().also {
+                    every { it.hentSakIdForBehandlingId(behandlingId) } returns sakId
+                },
+        )
+
+        testRapid.sendTestMessage(
+            //language=JSON
+            """
+            {
+              "@event_name": "behandlingsresultat",
+              "ident": "$ident",
+              "behandlingId": "$behandlingId",
+              "behandletHendelse": {
+                "id": "$hendelseId",
+                "type": "Meldekort"
+              },
+              "automatisk": true,
+              "rettighetsperioder": [
+                {
+                  "fraOgMed": "2025-06-01",
+                  "tilOgMed": "2025-09-08",
+                  "harRett": true,
+                  "opprinnelse": "Arvet"
+                },
+                {
+                  "fraOgMed": "2025-09-09",
+                  "harRett": false,
+                  "opprinnelse": "Ny"
+                }
+              ],
+              "førteTil": "Endring",
+              "opplysninger": [
+                {
+                  "opplysningTypeId": "0194881f-9428-74d5-b160-f63a4c61a23d",
+                  "perioder": [
+                    {
+                      "opprinnelse": "Ny"
+                    }
+                  ]
+                }
+              ]
+            }
+            """.trimIndent(),
+        )
+
+        verify(exactly = 1) {
+            utsendingMediatorMock.startUtsendingForAutomatiskVedtakFattet(
+                VedtakFattetHendelse(
+                    behandlingId = behandlingId,
+                    behandletHendelseId = hendelseId.toString(),
+                    behandletHendelseType = "Meldekort",
+                    ident = ident,
+                    sak =
+                        UtsendingSak(
+                            id = sakId.toString(),
+                            kontekst = "Dagpenger",
+                        ),
+                    automatiskBehandlet = true,
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `Skal ignorere behandlingsresultat for Meldekort-hendelser automatisk behandlet med endring og arvet barnetilleggsats`() {
+        val utsendingMediatorMock = mockk<UtsendingMediator>(relaxed = true)
+
+        BehandlingsresultatMottakForAutomatiskVedtakUtsending(
+            rapidsConnection = testRapid,
+            utsendingMediator = utsendingMediatorMock,
+            sakRepository =
+                mockk<SakRepository>().also {
+                    every { it.hentSakIdForBehandlingId(behandlingId) } returns sakId
+                },
+        )
+
+        testRapid.sendTestMessage(
+            //language=JSON
+            """
+            {
+              "@event_name": "behandlingsresultat",
+              "ident": "$ident",
+              "behandlingId": "$behandlingId",
+              "behandletHendelse": {
+                "id": "$hendelseId",
+                "type": "Meldekort"
+              },
+              "automatisk": true,
+              "rettighetsperioder": [
+                {
+                  "fraOgMed": "2025-06-01",
+                  "tilOgMed": "2025-09-08",
+                  "harRett": true,
+                  "opprinnelse": "Arvet"
+                },
+                {
+                  "fraOgMed": "2025-09-09",
+                  "harRett": false,
+                  "opprinnelse": "Ny"
+                }
+              ],
+              "førteTil": "Endring",
+              "opplysninger": [
+                {
+                  "opplysningTypeId": "0194881f-9428-74d5-b160-f63a4c61a23d",
+                  "perioder": [
+                    {
+                      "opprinnelse": "Arvet"
+                    }
+                  ]
+                }
+              ]
+            }
+            """.trimIndent(),
+        )
+
+        verify(exactly = 0) {
+            utsendingMediatorMock.startUtsendingForAutomatiskVedtakFattet(
+                any(),
+            )
+        }
+    }
+
+    @Test
     fun `Skal ikke håndtere behandlingsresultat for Meldekort-hendelser automatisk behandlet med annet enn Stans`() {
         val utsendingMediatorMock = mockk<UtsendingMediator>(relaxed = true)
 
