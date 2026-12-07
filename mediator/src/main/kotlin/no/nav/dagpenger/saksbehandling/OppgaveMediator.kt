@@ -55,6 +55,7 @@ import no.nav.dagpenger.saksbehandling.innsending.emneknaggForSkjemaKode
 import no.nav.dagpenger.saksbehandling.klage.UtfallType
 import no.nav.dagpenger.saksbehandling.meldekort.BrukerHarEndretMeldesyklusException
 import no.nav.dagpenger.saksbehandling.meldekort.DpMeldekortKlient
+import no.nav.dagpenger.saksbehandling.meldekort.meldekortPeriodeBehov
 import no.nav.dagpenger.saksbehandling.sak.SakMediator
 import no.nav.dagpenger.saksbehandling.utboks.Utboks
 import no.nav.dagpenger.saksbehandling.utsending.UtsendingMediator
@@ -915,17 +916,12 @@ class OppgaveMediator(
         utboks.send(
             key = forslagTilVedtakHendelse.ident,
             message =
-                JsonMessage
-                    .newNeed(
-                        behov = setOf("MeldekortPeriode"),
-                        map =
-                            mapOf(
-                                "meldekortId" to forslagTilVedtakHendelse.behandletHendelseId,
-                                "ident" to forslagTilVedtakHendelse.ident,
-                                "behandlingId" to oppgave.behandling.behandlingId,
-                                "oppgaveId" to oppgave.oppgaveId,
-                            ),
-                    ).toJson(),
+                meldekortPeriodeBehov(
+                    ident = forslagTilVedtakHendelse.ident,
+                    meldekortId = forslagTilVedtakHendelse.behandletHendelseId,
+                    behandlingId = oppgave.behandling.behandlingId,
+                    oppgaveId = oppgave.oppgaveId,
+                ),
             ctx = ctx,
         )
     }
