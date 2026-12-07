@@ -2,12 +2,14 @@ package no.nav.dagpenger.saksbehandling.mottak
 
 import com.github.navikt.tbd_libs.rapids_and_rivers.JsonMessage
 import com.github.navikt.tbd_libs.rapids_and_rivers.River
+import com.github.navikt.tbd_libs.rapids_and_rivers.asLocalDate
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageContext
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageMetadata
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.RapidsConnection
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.oshai.kotlinlogging.withLoggingContext
 import io.micrometer.core.instrument.MeterRegistry
+import no.nav.dagpenger.saksbehandling.Emneknagg
 import no.nav.dagpenger.saksbehandling.OppgaveMediator
 import no.nav.dagpenger.saksbehandling.serder.asUUID
 
@@ -52,9 +54,10 @@ internal class MeldekortPeriodeLøsningMottak(
                 "behandlingId" to behandlingId.toString(),
                 "meldekortId" to meldekortId,
             ) {
-                val fom = packet["@løsning"][BEHOV_NAME]["periode"]["fraOgMed"].stringValue()
-                oppgaveMediator.leggTilEmneknagger(oppgaveId, setOf(fom)).also {
-                    logger.info { "Legger til meldekortperiode emneknagg: $fom" }
+                val fraOgMed = packet["@løsning"][BEHOV_NAME]["periode"]["fraOgMed"].asLocalDate()
+                val emneknagg = Emneknagg.Meldeperiode(fraOgMed).visningsnavn
+                oppgaveMediator.leggTilEmneknagger(oppgaveId, setOf(emneknagg)).also {
+                    logger.info { "Legger til emneknagg: $emneknagg" }
                 }
             }
         }.onFailure {

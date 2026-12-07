@@ -1808,6 +1808,7 @@ class PostgresOppgaveRepositoryTest {
                     setOf(
                         "Ettersending av dokumentasjon",
                         "Ettersending2",
+                        "Meldeperiode(2026-01-05)",
                     ),
             )
 

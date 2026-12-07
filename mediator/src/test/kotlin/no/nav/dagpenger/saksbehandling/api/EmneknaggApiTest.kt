@@ -162,6 +162,12 @@ class ByggEmneknaggListeTest {
     }
 
     @Test
+    fun `Meldeperiode filtreres bort`() {
+        val resultat = byggEmneknaggListe(setOf("Meldeperiode(2026-01-05)"))
+        resultat.map { it.visningsnavn } shouldNotContain "Meldeperiode(2026-01-05)"
+    }
+
+    @Test
     fun `duplikater fra DB gir ikke doble entries`() {
         val resultat = byggEmneknaggListe(setOf("Avslag"))
         resultat.filter { it.visningsnavn == "Avslag" }.size shouldBe 1

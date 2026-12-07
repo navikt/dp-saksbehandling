@@ -2024,6 +2024,7 @@ components:
         - AVBRUTT_GRUNN
         - PAA_VENT
         - ETTERSENDING
+        - MELDEPERIODE
         - OPPFOLGING_ARSAK
         - BEHANDLET_HENDELSE_TYPE
         - UDEFINERT

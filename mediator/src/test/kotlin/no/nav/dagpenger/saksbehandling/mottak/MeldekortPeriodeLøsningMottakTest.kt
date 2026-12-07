@@ -24,7 +24,7 @@ class MeldekortPeriodeLøsningMottakTest {
     }
 
     @Test
-    fun `Skal legge til fraOgMed som emneknagg når løsning på MeldekortPeriode mottas`() {
+    fun `Skal legge til meldekortperiode som emneknagg når løsning på MeldekortPeriode mottas`() {
         testRapid.sendTestMessage(
             //language=json
             """
@@ -48,7 +48,7 @@ class MeldekortPeriodeLøsningMottakTest {
         )
 
         verify(exactly = 1) {
-            oppgaveMediator.leggTilEmneknagger(oppgaveId, setOf("2026-01-05"))
+            oppgaveMediator.leggTilEmneknagger(oppgaveId, setOf("Meldeperiode(2026-01-05)"))
         }
     }
 

@@ -253,6 +253,7 @@ internal fun EmneknaggKategori.tilDTO(): EmneknaggKategoriDTO =
         EmneknaggKategori.AVBRUTT_GRUNN -> EmneknaggKategoriDTO.AVBRUTT_GRUNN
         EmneknaggKategori.PÅ_VENT -> EmneknaggKategoriDTO.PAA_VENT
         EmneknaggKategori.ETTERSENDING -> EmneknaggKategoriDTO.ETTERSENDING
+        EmneknaggKategori.MELDEPERIODE -> EmneknaggKategoriDTO.MELDEPERIODE
         EmneknaggKategori.OPPFØLGING_ÅRSAK -> EmneknaggKategoriDTO.OPPFOLGING_ARSAK
         EmneknaggKategori.UDEFINERT -> EmneknaggKategoriDTO.UDEFINERT
         EmneknaggKategori.BEHANDLET_HENDELSE_TYPE -> EmneknaggKategoriDTO.BEHANDLET_HENDELSE_TYPE

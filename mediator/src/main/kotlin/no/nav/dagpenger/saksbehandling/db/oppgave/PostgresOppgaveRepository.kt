@@ -40,6 +40,7 @@ import no.nav.dagpenger.saksbehandling.db.PostgresUnitOfWork
 import no.nav.dagpenger.saksbehandling.db.Transaksjonskontekst
 import no.nav.dagpenger.saksbehandling.db.oppgave.Periode.Companion.UBEGRENSET_PERIODE
 import no.nav.dagpenger.saksbehandling.db.person.PostgresPersonRepository
+import no.nav.dagpenger.saksbehandling.erDatertEmneknagg
 import no.nav.dagpenger.saksbehandling.hendelser.Hendelse
 import no.nav.dagpenger.saksbehandling.hendelser.NesteOppgaveHendelse
 import no.nav.dagpenger.saksbehandling.serder.rehydrerHendelse
@@ -1207,7 +1208,7 @@ private fun PostgresUnitOfWork.lagre(
 }
 
 private fun PostgresUnitOfWork.lagreEmneknaggTyper(emneknagger: Set<String>): List<Int> {
-    val filtrerteEmneknagger = emneknagger.filterNot { it.startsWith("Ettersending") }
+    val filtrerteEmneknagger = emneknagger.filterNot { erDatertEmneknagg(it) }
     return session.batchPreparedNamedStatement(
         //language=PostgreSQL
         statement =
