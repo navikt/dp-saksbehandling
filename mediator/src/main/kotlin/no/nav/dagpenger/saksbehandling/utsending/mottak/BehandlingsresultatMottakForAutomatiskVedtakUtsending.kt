@@ -12,6 +12,7 @@ import no.nav.dagpenger.saksbehandling.db.sak.SakRepository
 import no.nav.dagpenger.saksbehandling.mottak.AbstractBehandlingsresultatMottak
 import no.nav.dagpenger.saksbehandling.mottak.Behandlingsresultat
 import no.nav.dagpenger.saksbehandling.utsending.UtsendingMediator
+import java.util.UUID
 
 private val logger = KotlinLogging.logger {}
 
@@ -37,6 +38,14 @@ internal class BehandlingsresultatMottakForAutomatiskVedtakUtsending(
         metadata: MessageMetadata,
         meterRegistry: MeterRegistry,
     ) {
+        val skipSet = setOf<UUID>(UUID.fromString("01a24fc3-c508-756c-8ea4-83605a53ec69"))
+        if (behandlingsresultat.behandlingId in skipSet) {
+            logger.info {
+                "Skipper behandlingId: ${behandlingsresultat.behandlingId} fra BehandlingsresultatMottakForAutomatiskVedtakUtsending"
+            }
+            return
+        }
+
         val hendelseType =
             HendelseBehandler.DpBehandling.fraBehandletHendelseType(behandlingsresultat.behandletHendelseType)
 
