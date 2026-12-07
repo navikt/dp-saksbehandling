@@ -54,6 +54,7 @@ import no.nav.dagpenger.saksbehandling.mottak.BehandlingTilGodkjenningMottak
 import no.nav.dagpenger.saksbehandling.mottak.BehandlingsresultatMottak
 import no.nav.dagpenger.saksbehandling.mottak.ForslagTilBehandlingsresultatMottak
 import no.nav.dagpenger.saksbehandling.mottak.InnsendingBehovløser
+import no.nav.dagpenger.saksbehandling.mottak.MeldekortPeriodeLøsningMottak
 import no.nav.dagpenger.saksbehandling.mottak.SøknadBehandlingOpprettetMottak
 import no.nav.dagpenger.saksbehandling.mottak.SøknadsavklaringLøsningMottak
 import no.nav.dagpenger.saksbehandling.oppfolging.OppfølgingAlarmJob
@@ -308,6 +309,7 @@ internal class ApplicationBuilder(
                 BehandlingsresultatMottak(rapid, oppgaveMediator)
                 ForslagTilBehandlingsresultatMottak(rapid, oppgaveMediator)
                 SøknadsavklaringLøsningMottak(rapid, oppgaveMediator)
+                MeldekortPeriodeLøsningMottak(rapid, oppgaveMediator)
                 TilbakekrevingMottak(rapid, tilbakekrevingMediator)
                 UtsendingBehovLøsningMottak(rapid, utsendingMediator)
                 InnsendingBehovløser(
