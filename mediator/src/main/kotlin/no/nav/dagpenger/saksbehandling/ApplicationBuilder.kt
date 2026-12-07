@@ -399,7 +399,7 @@ internal class ApplicationBuilder(
                     transaksjoner = Transaksjoner(databaseSession),
                     utboks = utboks,
                 ).startJob(
-                    startAt = now,
+                    startAt = getNextOccurrence(2, 0),
                     period = 1.Dag,
                 )
                 StatistikkJob(
