@@ -80,6 +80,7 @@ import no.nav.dagpenger.saksbehandling.hendelser.AvbrytOppgaveHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.BehandlingAvbruttHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.BehandlingOpprettetHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.BehandlingTilGodkjenningHendelse
+import no.nav.dagpenger.saksbehandling.hendelser.DpBehandlingOpprettetHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.FjernOppgaveAnsvarHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.ForslagTilVedtakHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.Hendelse
@@ -107,6 +108,7 @@ import no.nav.dagpenger.saksbehandling.pdl.PDLKlient
 import no.nav.dagpenger.saksbehandling.pdl.PDLPersonIntern
 import no.nav.dagpenger.saksbehandling.sak.SakMediator
 import no.nav.dagpenger.saksbehandling.saksbehandler.SaksbehandlerOppslag
+import no.nav.dagpenger.saksbehandling.serder.asUUID
 import no.nav.dagpenger.saksbehandling.skjerming.SkjermingKlient
 import no.nav.dagpenger.saksbehandling.tilbakekreving.Tilbakekreving
 import no.nav.dagpenger.saksbehandling.tilbakekreving.Tilbakekreving.BehandlingStatus
@@ -802,7 +804,47 @@ OppgaveMediatorTest {
     }
 
     @Test
-    fun `Skal ikke publisere søknadsavklaring behov ved oppdatering av eksisterende oppgave`() {
+    fun `Skal publisere meldekortperiode behov når ny oppgave opprettes for Meldekort`() {
+        val behandlingskjedeId = UUIDv7.ny()
+        val behandlingId = UUIDv7.ny()
+        val meldekortId = UUIDv7.ny().toString()
+        settOppOppgaveMediator(
+            hendelse =
+                DpBehandlingOpprettetHendelse(
+                    behandlingId = behandlingId,
+                    ident = testIdent,
+                    opprettet = LocalDateTime.now(),
+                    behandlingskjedeId = behandlingskjedeId,
+                    basertPåBehandling = null,
+                    type = DpBehandling.Meldekort,
+                ),
+        ) { _, oppgaveMediator ->
+
+            oppgaveMediator.opprettEllerOppdaterOppgave(
+                ForslagTilVedtakHendelse(
+                    ident = testIdent,
+                    behandletHendelseId = meldekortId,
+                    behandletHendelseType = "Meldekort",
+                    behandlingId = behandlingId,
+                ),
+            )
+
+            val oppgaveId = oppgaveMediator.hentOppgaveIdFor(behandlingId)
+
+            testRapid.inspektør.size shouldBe 1
+            testRapid.inspektør.message(0).let { melding ->
+                melding["ident"].asString() shouldBe testIdent
+                melding["meldekortId"].asString() shouldBe meldekortId
+                melding["behandlingId"].asUUID() shouldBe behandlingId
+                melding["oppgaveId"].asUUID() shouldBe oppgaveId
+                val behov = melding["@behov"].values().map { it.asString() }.toSet()
+                behov shouldBe setOf("MeldekortPeriode")
+            }
+        }
+    }
+
+    @Test
+    fun `Skal ikke publisere søknadsavklaring eller meldekortperiode behov ved oppdatering av eksisterende oppgave`() {
         settOppOppgaveMediator { datasource, oppgaveMediator ->
             val oppgave = datasource.lagTestoppgave(tilstand = KLAR_TIL_BEHANDLING)
             val meldingFørTest = testRapid.inspektør.size
@@ -816,11 +858,21 @@ OppgaveMediatorTest {
                 ),
             )
             testRapid.inspektør.size shouldBe meldingFørTest
+
+            oppgaveMediator.opprettEllerOppdaterOppgave(
+                ForslagTilVedtakHendelse(
+                    ident = testIdent,
+                    behandletHendelseId = UUIDv7.ny().toString(),
+                    behandletHendelseType = "Meldekort",
+                    behandlingId = oppgave.behandling.behandlingId,
+                ),
+            )
+            testRapid.inspektør.size shouldBe meldingFørTest
         }
     }
 
     @Test
-    fun `Skal ikke publisere søknadsavklaring behov for ny oppgave som ikke er Søknad`() {
+    fun `Skal ikke publisere søknadsavklaring eller meldekortperiode behov for ny oppgave som ikke er Søknad eller Meldekort`() {
         val behandlingId = UUIDv7.ny()
         val søknadId = UUIDv7.ny()
         settOppOppgaveMediator(
@@ -838,7 +890,7 @@ OppgaveMediatorTest {
                 ForslagTilVedtakHendelse(
                     ident = testIdent,
                     behandletHendelseId = søknadId.toString(),
-                    behandletHendelseType = "Meldekort",
+                    behandletHendelseType = "Manuell",
                     behandlingId = behandlingId,
                 ),
             )
@@ -2584,6 +2636,20 @@ OppgaveMediatorTest {
                             sakId = sakId,
                             opprettet = hendelse.opprettet,
                             type = DpBehandling.Søknad,
+                        ),
+                )
+            }
+            if (hendelse is DpBehandlingOpprettetHendelse) {
+                sakMediator.opprettEllerKnyttTilSak(hendelse = hendelse)
+                val sakId = sakMediator.hentSakIdForBehandlingId(behandlingId = hendelse.behandlingId)
+                sakMediator.knyttTilSak(
+                    behandlingOpprettetHendelse =
+                        BehandlingOpprettetHendelse(
+                            behandlingId = hendelse.behandlingId,
+                            ident = hendelse.ident,
+                            sakId = sakId,
+                            opprettet = hendelse.opprettet,
+                            type = hendelse.type,
                         ),
                 )
             }

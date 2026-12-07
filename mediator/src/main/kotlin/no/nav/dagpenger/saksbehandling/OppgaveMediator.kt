@@ -243,6 +243,9 @@ class OppgaveMediator(
                         if (forslagTilVedtakHendelse.behandletHendelseType == "Søknad") {
                             sendSøknadsavklaringBehov(oppgave, forslagTilVedtakHendelse, ctx)
                         }
+                        if (forslagTilVedtakHendelse.behandletHendelseType == "Meldekort") {
+                            sendMeldekortPeriodeBehov(oppgave, forslagTilVedtakHendelse, ctx)
+                        }
                     }
                 }
 
@@ -899,6 +902,32 @@ class OppgaveMediator(
         }.onFailure {
             logger.error { "Feil ved legging av emneknagger $emneknagger til oppgave $oppgaveId: ${it.message}" }
         }
+    }
+
+    private fun sendMeldekortPeriodeBehov(
+        oppgave: Oppgave,
+        forslagTilVedtakHendelse: ForslagTilVedtakHendelse,
+        ctx: Transaksjonskontekst.Aktiv,
+    ) {
+        logger.info {
+            "Publiserer behov for meldekortperiode, behandling ${oppgave.behandling.behandlingId}, oppgave ${oppgave.oppgaveId}"
+        }
+        utboks.send(
+            key = forslagTilVedtakHendelse.ident,
+            message =
+                JsonMessage
+                    .newNeed(
+                        behov = setOf("MeldekortPeriode"),
+                        map =
+                            mapOf(
+                                "meldekortId" to forslagTilVedtakHendelse.behandletHendelseId,
+                                "ident" to forslagTilVedtakHendelse.ident,
+                                "behandlingId" to oppgave.behandling.behandlingId,
+                                "oppgaveId" to oppgave.oppgaveId,
+                            ),
+                    ).toJson(),
+            ctx = ctx,
+        )
     }
 
     private fun sendSøknadsavklaringBehov(
