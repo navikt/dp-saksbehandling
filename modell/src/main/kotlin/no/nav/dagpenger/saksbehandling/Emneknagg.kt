@@ -20,6 +20,17 @@ object Emneknagg {
         override val kategori = EmneknaggKategori.ETTERSENDING
     }
 
+    data class Meldeperiode(
+        private val fraOgMed: LocalDate,
+    ) : KategorisertEmneknagg {
+        override val visningsnavn = "$PREFIKS($fraOgMed)"
+        override val kategori = EmneknaggKategori.MELDEPERIODE
+
+        companion object {
+            const val PREFIKS = "Meldeperiode"
+        }
+    }
+
     enum class Regelknagg(
         override val visningsnavn: String,
         override val kategori: EmneknaggKategori,
@@ -190,12 +201,16 @@ object Emneknagg {
 }
 
 fun hentEmneknaggKategori(visningsnavn: String): EmneknaggKategori =
-    if (visningsnavn.startsWith("Ettersending")) {
-        EmneknaggKategori.ETTERSENDING
-    } else {
-        Emneknagg.alleKodedefinerte.find { it.visningsnavn == visningsnavn }?.kategori
-            ?: EmneknaggKategori.UDEFINERT
+    when {
+        visningsnavn.startsWith("Ettersending") -> EmneknaggKategori.ETTERSENDING
+        visningsnavn.startsWith(Emneknagg.Meldeperiode.PREFIKS) -> EmneknaggKategori.MELDEPERIODE
+        else ->
+            Emneknagg.alleKodedefinerte.find { it.visningsnavn == visningsnavn }?.kategori
+                ?: EmneknaggKategori.UDEFINERT
     }
+
+fun erDatertEmneknagg(visningsnavn: String): Boolean =
+    visningsnavn.startsWith("Ettersending") || visningsnavn.startsWith(Emneknagg.Meldeperiode.PREFIKS)
 
 enum class EmneknaggKategori {
     RETTIGHET,
@@ -205,6 +220,7 @@ enum class EmneknaggKategori {
     AVBRUTT_GRUNN,
     PÅ_VENT,
     ETTERSENDING,
+    MELDEPERIODE,
     OPPFØLGING_ÅRSAK,
     BEHANDLET_HENDELSE_TYPE,
     UDEFINERT,

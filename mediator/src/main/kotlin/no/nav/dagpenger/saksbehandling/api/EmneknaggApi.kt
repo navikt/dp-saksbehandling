@@ -8,6 +8,7 @@ import no.nav.dagpenger.saksbehandling.Emneknagg
 import no.nav.dagpenger.saksbehandling.OppgaveMediator
 import no.nav.dagpenger.saksbehandling.api.auth.authenticateSaksbehandlerEllerLes
 import no.nav.dagpenger.saksbehandling.api.models.EmneknaggDTO
+import no.nav.dagpenger.saksbehandling.erDatertEmneknagg
 import no.nav.dagpenger.saksbehandling.hentEmneknaggKategori
 
 internal fun Route.emneknaggApi(oppgaveMediator: OppgaveMediator) {
@@ -30,7 +31,7 @@ internal fun byggEmneknaggListe(dbEmneknagger: Set<String>): List<EmneknaggDTO> 
         }
     val ekstraFraDb =
         dbEmneknagger
-            .filter { db -> !db.startsWith("Ettersending") }
+            .filterNot { db -> erDatertEmneknagg(db) }
             .filter { db -> Emneknagg.alleKodedefinerte.none { it.visningsnavn == db } }
             .map {
                 EmneknaggDTO(

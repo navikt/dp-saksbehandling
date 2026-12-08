@@ -259,6 +259,7 @@ class FilterBuilder {
                         EmneknaggKategoriDTO.AVBRUTT_GRUNN -> map[EmneknaggKategori.AVBRUTT_GRUNN] = emneknagger.toSet()
                         EmneknaggKategoriDTO.PAA_VENT -> map[EmneknaggKategori.PÅ_VENT] = emneknagger.toSet()
                         EmneknaggKategoriDTO.ETTERSENDING -> map[EmneknaggKategori.ETTERSENDING] = emneknagger.toSet()
+                        EmneknaggKategoriDTO.MELDEPERIODE -> map[EmneknaggKategori.MELDEPERIODE] = emneknagger.toSet()
                         EmneknaggKategoriDTO.OPPFOLGING_ARSAK -> map[EmneknaggKategori.OPPFØLGING_ÅRSAK] = emneknagger.toSet()
                         EmneknaggKategoriDTO.BEHANDLET_HENDELSE_TYPE -> map[EmneknaggKategori.BEHANDLET_HENDELSE_TYPE] = emneknagger.toSet()
                         EmneknaggKategoriDTO.UDEFINERT -> map[EmneknaggKategori.UDEFINERT] = emneknagger.toSet()

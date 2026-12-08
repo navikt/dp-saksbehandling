@@ -55,6 +55,7 @@ import no.nav.dagpenger.saksbehandling.innsending.emneknaggForSkjemaKode
 import no.nav.dagpenger.saksbehandling.klage.UtfallType
 import no.nav.dagpenger.saksbehandling.meldekort.BrukerHarEndretMeldesyklusException
 import no.nav.dagpenger.saksbehandling.meldekort.DpMeldekortKlient
+import no.nav.dagpenger.saksbehandling.meldekort.meldekortPeriodeBehov
 import no.nav.dagpenger.saksbehandling.sak.SakMediator
 import no.nav.dagpenger.saksbehandling.utboks.Utboks
 import no.nav.dagpenger.saksbehandling.utsending.UtsendingMediator
@@ -242,6 +243,9 @@ class OppgaveMediator(
                         oppgaveRepository.lagre(oppgave, ctx)
                         if (forslagTilVedtakHendelse.behandletHendelseType == "Søknad") {
                             sendSøknadsavklaringBehov(oppgave, forslagTilVedtakHendelse, ctx)
+                        }
+                        if (forslagTilVedtakHendelse.behandletHendelseType == "Meldekort") {
+                            sendMeldekortPeriodeBehov(oppgave, forslagTilVedtakHendelse, ctx)
                         }
                     }
                 }
@@ -899,6 +903,27 @@ class OppgaveMediator(
         }.onFailure {
             logger.error { "Feil ved legging av emneknagger $emneknagger til oppgave $oppgaveId: ${it.message}" }
         }
+    }
+
+    private fun sendMeldekortPeriodeBehov(
+        oppgave: Oppgave,
+        forslagTilVedtakHendelse: ForslagTilVedtakHendelse,
+        ctx: Transaksjonskontekst.Aktiv,
+    ) {
+        logger.info {
+            "Publiserer behov for meldekortperiode, behandling ${oppgave.behandling.behandlingId}, oppgave ${oppgave.oppgaveId}"
+        }
+        utboks.send(
+            key = forslagTilVedtakHendelse.ident,
+            message =
+                meldekortPeriodeBehov(
+                    ident = forslagTilVedtakHendelse.ident,
+                    meldekortId = forslagTilVedtakHendelse.behandletHendelseId,
+                    behandlingId = oppgave.behandling.behandlingId,
+                    oppgaveId = oppgave.oppgaveId,
+                ),
+            ctx = ctx,
+        )
     }
 
     private fun sendSøknadsavklaringBehov(
