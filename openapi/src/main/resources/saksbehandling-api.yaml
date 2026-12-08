@@ -1322,6 +1322,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/HttpProblem'
 
+  /person/sak-liste:
+    post:
+      security:
+        - azureAd: [ ]
+        - azureAdLes: [ ]
+      summary:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PersonIdent'
+      responses:
+        '200':
+          description: Vellykket respons med en liste over saker som tilhører personen
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TynnSak'
+        default:
+          description: Feil
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpProblem'
+
   /person/oppgaver:
     post:
       security:
