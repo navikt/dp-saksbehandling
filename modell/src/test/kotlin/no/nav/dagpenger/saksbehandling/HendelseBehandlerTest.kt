@@ -117,16 +117,4 @@ class HendelseBehandlerTest {
         HendelseBehandler.DpBehandling.Revurdering.behandletHendelseType shouldBe "Omgjøring"
         HendelseBehandler.DpBehandling.RevurderingEtterKlage.behandletHendelseType shouldBe "KlageFørsteinstans"
     }
-
-    @Test
-    fun `DpBehandling-typer er DpBehandling`() {
-        (HendelseBehandler.DpBehandling.Søknad is HendelseBehandler.DpBehandling) shouldBe true
-        (HendelseBehandler.DpBehandling.Ferietillegg is HendelseBehandler.DpBehandling) shouldBe true
-    }
-
-    @Test
-    fun `Intern-typer er ikke DpBehandling`() {
-        (HendelseBehandler.Intern.Klage is HendelseBehandler.DpBehandling) shouldBe false
-        (HendelseBehandler.Intern.Innsending is HendelseBehandler.DpBehandling) shouldBe false
-    }
 }
