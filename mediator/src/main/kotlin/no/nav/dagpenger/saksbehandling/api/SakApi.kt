@@ -11,7 +11,10 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
+import no.nav.dagpenger.saksbehandling.api.auth.authenticateSaksbehandler
+import no.nav.dagpenger.saksbehandling.api.auth.authenticateSaksbehandlerEllerLes
 import no.nav.dagpenger.saksbehandling.api.models.PersonIdentDTO
+import no.nav.dagpenger.saksbehandling.api.models.TynnSakDTO
 import no.nav.dagpenger.saksbehandling.audit.Auditlogg
 import no.nav.dagpenger.saksbehandling.jwt.ApplicationCallParser
 import no.nav.dagpenger.saksbehandling.jwt.jwt
@@ -43,7 +46,25 @@ fun Route.sakApi(
             }
         }
     }
-    authenticate("azureAd") {
+    authenticateSaksbehandlerEllerLes {
+        post("person/sak-liste") {
+            val personIdent = call.receive<PersonIdentDTO>()
+            val tynnSakDTOS =
+                mediator.finnSakHistorikk(ident = personIdent.ident)?.alleSaker()?.map {
+                    TynnSakDTO(
+                        sakId = it.sakId,
+                        opprettetDato = it.opprettet,
+                    )
+                }
+            if (tynnSakDTOS != null) {
+                call.respond(HttpStatusCode.OK, tynnSakDTOS)
+            } else {
+                call.respond(HttpStatusCode.NotFound)
+            }
+        }
+    }
+
+    authenticateSaksbehandler {
         route("behandling/{behandlingId}/flytt-til-ny-sak") {
             post {
                 val personIdent = call.receive<PersonIdentDTO>()
