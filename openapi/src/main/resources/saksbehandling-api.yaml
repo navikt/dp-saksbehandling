@@ -3034,6 +3034,21 @@ components:
         - utfall
         - journalpostIder
 
+    InnsendingKategori:
+      type: string
+      enum:
+        - NY_SØKNAD
+        - GJENOPPTAK
+        - GENERELL
+        - UTDANNING
+        - ETABLERING
+        - KLAGE
+        - ANKE
+        - KLAGE_FORSKUDD
+        - ETTERSENDING
+        - UKJENT_SKJEMA_KODE
+        - UTEN_BRUKER
+
     OpprettInnsendingRequest:
       type: object
       properties:
@@ -3047,6 +3062,8 @@ components:
           format: uuid
         journalpostId:
           type: string
+        kategori:
+          $ref: '#/components/schemas/InnsendingKategori'
       required:
         - mottattDato
         - ident

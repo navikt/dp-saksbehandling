@@ -26,6 +26,22 @@ class Innsending private constructor(
     private var innsendingResultat: InnsendingResultat? = null,
     private var valgtSakId: UUID? = null,
 ) {
+    constructor(
+        person: Person,
+        journalpostId: String,
+        mottatt: LocalDateTime,
+        skjemaKode: String,
+        kategori: Kategori,
+        valgtSakId: UUID,
+    ) : this(
+        person = person,
+        journalpostId = journalpostId,
+        mottatt = mottatt,
+        skjemaKode = skjemaKode,
+        kategori = kategori,
+        valgtSakId = valgtSakId,
+        søknadId = null,
+    )
     companion object {
         fun opprett(
             hendelse: InnsendingMottattHendelse,
