@@ -421,10 +421,10 @@ internal class ApplicationBuilder(
                 MeldeperiodeMigreringJob(
                     repository = MeldeperiodeMigreringRepository(dataSource),
                     transaksjoner = Transaksjoner(databaseSession),
-                    utboks = utboks
+                    utboks = utboks,
                 ).startJob(
                     startAt = getNextOccurrence(hour = 2, minute = 0),
-                    period = 2.Dag
+                    period = 2.Dag,
                 )
             }
 

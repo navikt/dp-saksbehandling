@@ -720,7 +720,7 @@ class OppgaveTilstandTest {
                         Emneknagg.Meldeperiode(LocalDate.of(2026, 10, 19)).visningsnavn,
                         Emneknagg.Søknadsavklaring.D_NUMMER.visningsnavn,
                         "Meldekortsberegning",
-                    )
+                    ),
                 )
                 Emneknagg.Kontroll.entries.mapTo(this) { it.visningsnavn }
                 Emneknagg.PåVent.entries.mapTo(this) { it.visningsnavn }
