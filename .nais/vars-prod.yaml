@@ -26,6 +26,10 @@ pdl:
   host: "pdl-api.prod-fss-pub.nais.io"
   scope: "api://prod-fss.pdl.pdl-api/.default"
 
+saf:
+  host: "saf.prod-fss-pub.nais.io"
+  scope: "api://prod-fss.teamdokumenthandtering.saf/.default"
+
 skjerming:
   url: "http://skjermede-personer-pip.nom/skjermet"
   scope: "api://prod-gcp.nom.skjermede-personer-pip/.default"
