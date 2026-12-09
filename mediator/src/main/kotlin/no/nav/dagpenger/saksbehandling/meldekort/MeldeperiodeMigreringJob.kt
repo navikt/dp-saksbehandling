@@ -13,7 +13,7 @@ import javax.sql.DataSource
 
 /**
  * Engangsjobb: sender MeldekortPeriode-behov for meldekortoppgaver som mangler Meldeperiode-emneknagg.
- * Kjører kl. 02. Fjernes manuelt etter første kjøring.
+ * Fjernes manuelt etter første kjøring.
  */
 internal class MeldeperiodeMigreringJob(
     private val repository: MeldeperiodeMigreringRepository,
