@@ -184,7 +184,36 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/HttpProblem'
-
+  /innsending/opprett:
+    post:
+      summary: Opprett innsending
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpprettInnsendingRequest'
+      responses:
+        '201':
+          description: Innsending opprettet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OppgaveOversikt'
+        '400':
+          description: Ugyldig forespørsel
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpProblem'
+        default:
+          description: Feil
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpProblem'
+      security:
+        - azureAd: [ ]
   /innsending/{behandlingId}/ferdigstill:
     put:
       summary: Ferdigstill innsending for en gitt id
@@ -1065,7 +1094,7 @@ paths:
             schema:
               $ref: '#/components/schemas/OpprettKlage'
       responses:
-        '200':
+        '201':
           description: Vellykket oppretting av klage og tilhørende oppgave
           content:
             application/json:
@@ -3004,6 +3033,25 @@ components:
         - behandlingId
         - utfall
         - journalpostIder
+
+    OpprettInnsendingRequest:
+      type: object
+      properties:
+        mottattDato:
+          type: string
+          format: date-time
+        ident:
+          type: string
+        sakId:
+          type: string
+          format: uuid
+        journalpostId:
+          type: string
+      required:
+        - mottattDato
+        - ident
+        - sakId
+        - journalpostId
 
     FerdigstillInnsendingRequest:
       type: object

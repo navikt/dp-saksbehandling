@@ -3,6 +3,8 @@ package no.nav.dagpenger.saksbehandling.innsending
 import com.github.navikt.tbd_libs.rapids_and_rivers.JsonMessage
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.RapidsConnection
 import io.github.oshai.kotlinlogging.KotlinLogging
+import java.time.LocalDate
+import java.time.LocalDateTime
 import no.nav.dagpenger.saksbehandling.Behandling
 import no.nav.dagpenger.saksbehandling.HendelseBehandler
 import no.nav.dagpenger.saksbehandling.KlageMediator
@@ -59,6 +61,22 @@ class InnsendingMediator(
             null -> HåndterInnsendingResultat.UhåndtertInnsending
             else -> HåndterInnsendingResultat.HåndtertInnsending(sisteSakId)
         }
+    }
+
+    suspend fun opprettManuelt(
+        ident: String,
+        sakId: UUID,
+        journalpostId: String,
+        mottattDato: LocalDate,
+        saksbehandler: Saksbehandler,
+    ) {
+        // Hent person. Hvis den ikke finnes eller ikke tilgang, kast exception
+        val person = personMediator.hentPerson(ident, saksbehandler)
+
+        //Kall SAF for å sjekke at journalpostId eksisterer og er på dagpengetema og ident. Hvis ikke, kast exception
+        // Hent skjemakode fra journalposten via SAF??
+
+//        val sak = sakMediator.knyttBehandlingTilSak()
     }
 
     private fun søknadErFerdigBehandlet(hendelse: InnsendingMottattHendelse): Boolean =

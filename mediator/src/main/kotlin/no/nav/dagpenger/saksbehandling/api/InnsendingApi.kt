@@ -6,6 +6,7 @@ import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import no.nav.dagpenger.saksbehandling.Sak
@@ -26,12 +27,28 @@ import no.nav.dagpenger.saksbehandling.innsending.InnsendingMediator
 import no.nav.dagpenger.saksbehandling.jwt.ApplicationCallParser
 import no.nav.dagpenger.saksbehandling.jwt.jwt
 import java.util.UUID
+import no.nav.dagpenger.saksbehandling.api.models.OpprettInnsendingRequestDTO
 
 fun Route.innsendingApi(
     mediator: InnsendingMediator,
     applicationCallParser: ApplicationCallParser,
     auditlogg: Auditlogg,
 ) {
+    route("/innsending/opprett") {
+        authenticateSaksbehandler {
+            post {
+                val request = call.receive<OpprettInnsendingRequestDTO>()
+                val saksbehandlerToken = call.request.jwt()
+                val innsending = mediator.opprettInnsending(
+                    sakId = request.sakId,
+                    journalpostId = request.journalpostId,
+                    mottattDato = request.mottattDato,
+                    saksbehandlerToken = saksbehandlerToken,
+                )
+                call.respond(HttpStatusCode.Created, innsending.tilInnsendingDTO(mediator.hentAlleSaker(innsending.person.ident)))
+            }
+        }
+    }
     route("innsending/{behandlingId}") {
         authenticateSaksbehandlerEllerLes {
             get {
