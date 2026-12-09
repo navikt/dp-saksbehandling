@@ -10,8 +10,6 @@ import io.kotest.matchers.shouldBe
 import no.nav.dagpenger.saksbehandling.Emneknagg.AvbrytBehandling
 import no.nav.dagpenger.saksbehandling.ModellTestHelper.lagOppgave
 import no.nav.dagpenger.saksbehandling.Oppgave.AlleredeTildeltException
-import no.nav.dagpenger.saksbehandling.Oppgave.Companion.kontrollEmneknagger
-import no.nav.dagpenger.saksbehandling.Oppgave.Companion.påVentEmneknagger
 import no.nav.dagpenger.saksbehandling.Oppgave.Tilstand.MåVæreSisteSaksbehandler
 import no.nav.dagpenger.saksbehandling.Oppgave.Tilstand.Type
 import no.nav.dagpenger.saksbehandling.Oppgave.Tilstand.Type.AVBRUTT
@@ -713,18 +711,26 @@ class OppgaveTilstandTest {
     }
 
     @Test
-    fun `Skal endre emneknagger hvis nytt forslag til vedtak mottas i tilstand KLAR_TIL_BEHANDLING`() {
-        val ettersendingEmneknagger =
-            setOf(
-                Emneknagg.Ettersending(LocalDate.now()).visningsnavn,
-                Emneknagg.Ettersending(LocalDate.now().minusDays(2)).visningsnavn,
-            )
+    fun `Nytt forslag til vedtak erstatter bare regelknagger når oppgaven er klar til behandling`() {
+        val emneknaggerSomSkalBeholdes =
+            buildSet {
+                addAll(
+                    setOf(
+                        Emneknagg.Ettersending(LocalDate.now()).visningsnavn,
+                        Emneknagg.Meldeperiode(LocalDate.of(2026, 10, 19)).visningsnavn,
+                        Emneknagg.Søknadsavklaring.D_NUMMER.visningsnavn,
+                        "Meldekortsberegning",
+                    )
+                )
+                Emneknagg.Kontroll.entries.mapTo(this) { it.visningsnavn }
+                Emneknagg.PåVent.entries.mapTo(this) { it.visningsnavn }
+            }
         val oppgave =
             lagOppgave(
                 KLAR_TIL_BEHANDLING,
-                emneknagger = setOf("skalSlettes") + kontrollEmneknagger + påVentEmneknagger + ettersendingEmneknagger,
+                emneknagger = emneknaggerSomSkalBeholdes + Emneknagg.Regelknagg.AVSLAG.visningsnavn,
             )
-        val nyeEmneknagger = setOf("knagg1", "knagg2")
+        val nyeEmneknagger = setOf(Emneknagg.Regelknagg.INNVILGELSE.visningsnavn)
         shouldNotThrow<Exception> {
             oppgave.oppgaveKlarTilBehandling(
                 ForslagTilVedtakHendelse(
@@ -737,14 +743,18 @@ class OppgaveTilstandTest {
                 ),
             )
         }
-        oppgave.emneknagger shouldBe nyeEmneknagger + kontrollEmneknagger + påVentEmneknagger + ettersendingEmneknagger
+        oppgave.emneknagger shouldBe nyeEmneknagger + emneknaggerSomSkalBeholdes
         oppgave.tilstand() shouldBe Oppgave.KlarTilBehandling
     }
 
     @Test
-    fun `Skal endre emneknagger som ikke er kontrollemneknagger hvis nytt forslag til vedtak mottas i tilstand PAA_VENT`() {
-        val oppgave = lagOppgave(PAA_VENT, emneknagger = setOf("skalSlettes") + kontrollEmneknagger)
-        val nyeEmneknagger = setOf("knagg1", "knagg2")
+    fun `Nytt forslag til vedtak erstatter regelknagger og bevarer kontrollknagger på vent`() {
+        val kontrollEmneknagger =
+            Emneknagg.Kontroll.entries
+                .map { it.visningsnavn }
+                .toSet()
+        val oppgave = lagOppgave(PAA_VENT, emneknagger = kontrollEmneknagger + Emneknagg.Regelknagg.AVSLAG.visningsnavn)
+        val nyeEmneknagger = setOf(Emneknagg.Regelknagg.INNVILGELSE.visningsnavn)
         shouldNotThrow<Exception> {
             oppgave.oppgaveKlarTilBehandling(
                 ForslagTilVedtakHendelse(
@@ -762,9 +772,13 @@ class OppgaveTilstandTest {
     }
 
     @Test
-    fun `Skal endre emneknagger som ikke er kontrollemneknagger hvis nytt forslag til vedtak mottas i tilstand UNDER_BEHANDLING`() {
-        val oppgave = lagOppgave(UNDER_BEHANDLING, emneknagger = setOf("skalSlettes") + kontrollEmneknagger)
-        val nyeEmneknagger = setOf("knagg1", "knagg2")
+    fun `Nytt forslag til vedtak erstatter regelknagger og bevarer kontrollknagger under behandling`() {
+        val kontrollEmneknagger =
+            Emneknagg.Kontroll.entries
+                .map { it.visningsnavn }
+                .toSet()
+        val oppgave = lagOppgave(UNDER_BEHANDLING, emneknagger = kontrollEmneknagger + Emneknagg.Regelknagg.AVSLAG.visningsnavn)
+        val nyeEmneknagger = setOf(Emneknagg.Regelknagg.INNVILGELSE.visningsnavn)
         shouldNotThrow<Exception> {
             oppgave.oppgaveKlarTilBehandling(
                 ForslagTilVedtakHendelse(

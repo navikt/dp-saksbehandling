@@ -36,7 +36,7 @@ import no.nav.dagpenger.saksbehandling.mottak.OpplysningTyper.RETTIGHET_UTDANNIN
 class EmneknaggBuilder(
     json: String,
 ) {
-    private val behandlingsResulutat = BehandlingsresultatMapper(json)
+    private val behandlingsresultat = BehandlingsresultatMapper(json)
 
     fun bygg(): Set<String> =
         buildSet {
@@ -47,21 +47,21 @@ class EmneknaggBuilder(
 
     private fun rettighetEmneknagger(): Set<String> =
         rettighetOpplysningIder
-            .filter { behandlingsResulutat.finnesOpplysningMedVerdiTrue(it) }
+            .filter { behandlingsresultat.finnesOpplysningMedVerdiTrue(it) }
             .mapNotNull { rettighetTilEmneknagg[it] }
             .toSet()
 
     private fun søknadEmneknagger(): Set<String> {
         val emneknagger = mutableSetOf<String>()
-        if (behandlingsResulutat.erSøknad()) {
-            if (behandlingsResulutat.søknadOmDagpengerInnvilges()) {
+        if (behandlingsresultat.erSøknad()) {
+            if (behandlingsresultat.søknadOmDagpengerInnvilges()) {
                 emneknagger.add(INNVILGELSE.visningsnavn)
             } else {
                 emneknagger.add(AVSLAG.visningsnavn)
                 emneknagger.addAll(avslåtteVilkårEmneknagger())
             }
 
-            if (behandlingsResulutat.erSøknadOmGjenopptak()) {
+            if (behandlingsresultat.erSøknadOmGjenopptak()) {
                 emneknagger.add(GJENOPPTAK.visningsnavn)
             }
         }
@@ -70,7 +70,7 @@ class EmneknaggBuilder(
     }
 
     private fun behandletHendelseEmneknagger(): Set<String> =
-        when (behandlingsResulutat.behandletHendelseType()) {
+        when (behandlingsresultat.behandletHendelseType()) {
             "Arbeidssøkerperiode" -> setOf(Regelknagg.BEHANDLET_HENDELSE_TYPE_ARBEIDSSØKERPERIODE.visningsnavn)
             "Ferietillegg" -> setOf(Regelknagg.RETTIGHET_FERIETILLEGG.visningsnavn)
             "Samordning" -> setOf(Regelknagg.BEHANDLET_HENDELSE_TYPE_SAMORDNING.visningsnavn)
@@ -112,7 +112,7 @@ class EmneknaggBuilder(
 
     private fun avslåtteVilkårEmneknagger(): Set<String> =
         avslåtteVilkårOpplysningIder
-            .filter { behandlingsResulutat.finnesOpplysningMedVerdiFalse(it) }
+            .filter { behandlingsresultat.finnesOpplysningMedVerdiFalse(it) }
             .mapNotNull { avslåtteVilkårTilEmneknagger[it] }
             .toSet()
 }

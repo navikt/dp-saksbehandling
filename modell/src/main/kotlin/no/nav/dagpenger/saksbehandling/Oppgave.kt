@@ -108,12 +108,8 @@ data class Oppgave private constructor(
     )
 
     companion object {
-        internal val kontrollEmneknagger: Set<String> =
-            Emneknagg.Kontroll.entries
-                .map { it.visningsnavn }
-                .toSet()
-        internal val påVentEmneknagger: Set<String> =
-            Emneknagg.PåVent.entries
+        private val regelEmneknagger: Set<String> =
+            Emneknagg.Regelknagg.entries
                 .map { it.visningsnavn }
                 .toSet()
 
@@ -235,13 +231,8 @@ data class Oppgave private constructor(
     fun utsattTil() = this.utsattTil
 
     fun oppgaveKlarTilBehandling(forslagTilVedtakHendelse: ForslagTilVedtakHendelse): Handling {
-        val ettersendingEmneknagger =
-            this._emneknagger.filter { it.startsWith(Emneknagg.Ettersending().fastTekst) }.toSet()
-        val beholdEmneknagger =
-            this._emneknagger.filter { it in kontrollEmneknagger + påVentEmneknagger }.toSet() + ettersendingEmneknagger
-        this._emneknagger.clear()
+        this._emneknagger.removeAll(regelEmneknagger)
         this._emneknagger.addAll(forslagTilVedtakHendelse.emneknagger)
-        this._emneknagger.addAll(beholdEmneknagger)
         return tilstand.håndterForslagTilVedtak(this, forslagTilVedtakHendelse)
     }
 
