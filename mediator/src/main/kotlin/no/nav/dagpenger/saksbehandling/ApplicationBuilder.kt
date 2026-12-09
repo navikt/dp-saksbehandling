@@ -38,7 +38,6 @@ import no.nav.dagpenger.saksbehandling.job.Job.Companion.Minutt
 import no.nav.dagpenger.saksbehandling.job.Job.Companion.Sekund
 import no.nav.dagpenger.saksbehandling.job.Job.Companion.getNextOccurrence
 import no.nav.dagpenger.saksbehandling.job.Job.Companion.now
-import no.nav.dagpenger.saksbehandling.job.Job.Companion.omFemMinutter
 import no.nav.dagpenger.saksbehandling.journalpostid.MottakHttpKlient
 import no.nav.dagpenger.saksbehandling.klage.KlageAlarmJob
 import no.nav.dagpenger.saksbehandling.klage.KlageinstansVedtakMottak
@@ -48,8 +47,6 @@ import no.nav.dagpenger.saksbehandling.klage.OversendKlageinstansAlarmRepository
 import no.nav.dagpenger.saksbehandling.klage.OversendtKlageinstansMottak
 import no.nav.dagpenger.saksbehandling.klage.UtsendingDistribuertMottakForKlage
 import no.nav.dagpenger.saksbehandling.meldekort.DpMeldekortKlient
-import no.nav.dagpenger.saksbehandling.meldekort.MeldeperiodeMigreringJob
-import no.nav.dagpenger.saksbehandling.meldekort.MeldeperiodeMigreringRepository
 import no.nav.dagpenger.saksbehandling.metrikker.MetrikkJob
 import no.nav.dagpenger.saksbehandling.mottak.BehandlingAvbruttMottak
 import no.nav.dagpenger.saksbehandling.mottak.BehandlingOpprettetMottak
@@ -418,14 +415,6 @@ internal class ApplicationBuilder(
                 UtboksOppryddingJob(utboks = utboks).startJob(
                     startAt = getNextOccurrence(3, 30),
                     period = 1.Dag,
-                )
-                MeldeperiodeMigreringJob(
-                    repository = MeldeperiodeMigreringRepository(dataSource),
-                    transaksjoner = Transaksjoner(databaseSession),
-                    utboks = utboks,
-                ).startJob(
-                    startAt = omFemMinutter,
-                    period = 2.Dag,
                 )
             }
 
