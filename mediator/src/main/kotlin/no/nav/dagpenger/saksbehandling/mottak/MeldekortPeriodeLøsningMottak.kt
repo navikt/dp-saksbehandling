@@ -26,6 +26,7 @@ internal class MeldekortPeriodeLøsningMottak(
             precondition {
                 it.requireValue("@event_name", "behov")
                 it.requireAllOrAny(key = "@behov", values = behov)
+                it.requireValue("@final", true)
             }
             validate { it.requireKey("@løsning") }
             validate { it.requireKey("oppgaveId") }

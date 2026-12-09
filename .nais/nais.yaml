@@ -69,6 +69,10 @@ spec:
       value: https://{{pdl.host}}
     - name: PDL_API_SCOPE
       value: "{{pdl.scope}}"
+    - name: SAF_URL
+      value: https://{{saf.host}}
+    - name: SAF_SCOPE
+      value: "{{saf.scope}}"
     - name: SKJERMING_API_URL
       value: "{{skjerming.url}}"
     - name: SKJERMING_API_SCOPE
@@ -126,6 +130,7 @@ spec:
           namespace: nais-system
       external:
         - host: "{{pdl.host}}"
+        - host: "{{saf.host}}"
         - host: graph.microsoft.com
   gcp:
     sqlInstances:

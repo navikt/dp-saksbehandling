@@ -24,13 +24,14 @@ class MeldekortPeriodeLøsningMottakTest {
     }
 
     @Test
-    fun `Skal legge til meldekortperiode som emneknagg når løsning på MeldekortPeriode mottas`() {
-        testRapid.sendTestMessage(
+    fun `Skal bare legge til emneknagg fra den endelige løsningen`() {
+        val endeligLøsning =
             //language=json
             """
             {
               "@event_name": "behov",
               "@behov": ["MeldekortPeriode"],
+              "@final": true,
               "ident": "12345678910",
               "meldekortId": "$meldekortId",
               "behandlingId": "$behandlingId",
@@ -44,8 +45,10 @@ class MeldekortPeriodeLøsningMottakTest {
                 }
               }
             }
-            """.trimIndent(),
-        )
+            """.trimIndent()
+
+        testRapid.sendTestMessage(endeligLøsning.replace("\"@final\": true,", ""))
+        testRapid.sendTestMessage(endeligLøsning)
 
         verify(exactly = 1) {
             oppgaveMediator.leggTilEmneknagger(oppgaveId, setOf("Meldeperiode(2026-01-05)"))
