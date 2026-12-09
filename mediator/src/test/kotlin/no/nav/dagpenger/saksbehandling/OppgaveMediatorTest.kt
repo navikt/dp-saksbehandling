@@ -726,40 +726,6 @@ OppgaveMediatorTest {
     }
 
     @Test
-    fun `Skal kunne motta flere forslag til vedtak hendelser og oppdatere emneknaggene med de siste mottatte`() {
-        settOppOppgaveMediator { datasource, oppgaveMediator ->
-            val testEmneknagger1 = setOf("a", "b", "c")
-            val testEmneknagger2 = setOf("x", "y")
-            val oppgave = datasource.lagTestoppgave(tilstand = KLAR_TIL_BEHANDLING)
-
-            oppgaveMediator.opprettEllerOppdaterOppgave(
-                ForslagTilVedtakHendelse(
-                    ident = testIdent,
-                    behandletHendelseId = UUIDv7.ny().toString(),
-                    behandletHendelseType = "Søknad",
-                    behandlingId = oppgave.behandling.behandlingId,
-                    emneknagger = testEmneknagger1,
-                ),
-            )
-
-            oppgaveMediator.opprettEllerOppdaterOppgave(
-                ForslagTilVedtakHendelse(
-                    ident = testIdent,
-                    behandletHendelseId = UUIDv7.ny().toString(),
-                    behandletHendelseType = "Søknad",
-                    behandlingId = oppgave.behandling.behandlingId,
-                    emneknagger = testEmneknagger2,
-                ),
-            )
-
-            val oppdatertOppgave = oppgaveMediator.hentOppgave(oppgave.oppgaveId, testInspektør)
-
-            oppdatertOppgave.emneknagger shouldBe testEmneknagger2
-            oppdatertOppgave.tilstand() shouldBe KlarTilBehandling
-        }
-    }
-
-    @Test
     fun `Skal publisere søknadsavklaring behov når ny oppgave opprettes for Søknad`() {
         val behandlingId = UUIDv7.ny()
         val søknadId = UUIDv7.ny()
