@@ -245,7 +245,12 @@ class OppgaveMediator(
                             sendSøknadsavklaringBehov(oppgave, forslagTilVedtakHendelse, ctx)
                         }
                         if (forslagTilVedtakHendelse.behandletHendelseType == "Meldekort") {
-                            sendMeldekortPeriodeBehov(oppgave, forslagTilVedtakHendelse, ctx)
+                            sendMeldekortPeriodeBehov(
+                                oppgave = oppgave,
+                                ident = forslagTilVedtakHendelse.ident,
+                                meldekortId = forslagTilVedtakHendelse.behandletHendelseId,
+                                ctx = ctx,
+                            )
                         }
                     }
                 }
@@ -789,14 +794,25 @@ class OppgaveMediator(
     ) {
         withLoggingContext("behandlingId" to vedtakFattetHendelse.behandlingId.toString()) {
             logger.info { "Mottatt VedtakFattetHendelse for behandlingId ${vedtakFattetHendelse.behandlingId}" }
+            val eksisterendeOppgave = oppgaveRepository.finnOppgaveForBehandling(vedtakFattetHendelse.behandlingId)
             val oppgave: Oppgave =
-                oppgaveRepository.finnOppgaveForBehandling(vedtakFattetHendelse.behandlingId)
-                    ?: oppretteOppgaveForAutomatiskFattetVedtak(vedtakFattetHendelse, emneknagger)
+                eksisterendeOppgave ?: oppretteOppgaveForAutomatiskFattetVedtak(vedtakFattetHendelse, emneknagger)
             withLoggingContext("oppgaveId" to oppgave.oppgaveId.toString()) {
                 logger.info {
                     "Mottatt VedtakFattetHendelse for oppgave i tilstand ${oppgave.tilstand().type}"
                 }
-                oppgave.ferdigstill(vedtakFattetHendelse).let { handling ->
+                val handling = oppgave.ferdigstill(vedtakFattetHendelse)
+                if (eksisterendeOppgave == null && vedtakFattetHendelse.behandletHendelseType == "Meldekort") {
+                    transaksjoner.transaksjon { ctx ->
+                        oppgaveRepository.lagre(oppgave, ctx)
+                        sendMeldekortPeriodeBehov(
+                            oppgave = oppgave,
+                            ident = vedtakFattetHendelse.ident,
+                            meldekortId = vedtakFattetHendelse.behandletHendelseId,
+                            ctx = ctx,
+                        )
+                    }
+                } else {
                     when (handling) {
                         Handling.LAGRE_OPPGAVE -> {
                             oppgaveRepository.lagre(oppgave)
@@ -907,18 +923,19 @@ class OppgaveMediator(
 
     private fun sendMeldekortPeriodeBehov(
         oppgave: Oppgave,
-        forslagTilVedtakHendelse: ForslagTilVedtakHendelse,
+        ident: String,
+        meldekortId: String,
         ctx: Transaksjonskontekst.Aktiv,
     ) {
         logger.info {
             "Publiserer behov for meldekortperiode, behandling ${oppgave.behandling.behandlingId}, oppgave ${oppgave.oppgaveId}"
         }
         utboks.send(
-            key = forslagTilVedtakHendelse.ident,
+            key = ident,
             message =
                 meldekortPeriodeBehov(
-                    ident = forslagTilVedtakHendelse.ident,
-                    meldekortId = forslagTilVedtakHendelse.behandletHendelseId,
+                    ident = ident,
+                    meldekortId = meldekortId,
                     behandlingId = oppgave.behandling.behandlingId,
                     oppgaveId = oppgave.oppgaveId,
                 ),

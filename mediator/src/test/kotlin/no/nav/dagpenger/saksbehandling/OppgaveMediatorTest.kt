@@ -810,6 +810,48 @@ OppgaveMediatorTest {
     }
 
     @Test
+    fun `Skal publisere meldekortperiode behov når oppgave opprettes for automatisk vedtak på Meldekort`() {
+        val behandlingId = UUIDv7.ny()
+        val meldekortId = "1987012356"
+        settOppOppgaveMediator(
+            hendelse =
+                DpBehandlingOpprettetHendelse(
+                    behandlingId = behandlingId,
+                    ident = testIdent,
+                    opprettet = LocalDateTime.now(),
+                    behandlingskjedeId = UUIDv7.ny(),
+                    basertPåBehandling = null,
+                    type = DpBehandling.Meldekort,
+                ),
+        ) { _, oppgaveMediator ->
+            val vedtakFattetHendelse =
+                VedtakFattetHendelse(
+                    behandlingId = behandlingId,
+                    behandletHendelseId = meldekortId,
+                    behandletHendelseType = "Meldekort",
+                    ident = testIdent,
+                    sak = null,
+                    automatiskBehandlet = true,
+                )
+
+            oppgaveMediator.håndter(vedtakFattetHendelse)
+            oppgaveMediator.håndter(vedtakFattetHendelse)
+
+            val oppgaveId = oppgaveMediator.hentOppgaveIdFor(behandlingId)
+            oppgaveMediator.hentOppgave(oppgaveId!!, testInspektør).tilstand().type shouldBe FERDIG_BEHANDLET
+
+            testRapid.inspektør.size shouldBe 1
+            testRapid.inspektør.message(0).let { melding ->
+                melding["ident"].asString() shouldBe testIdent
+                melding["meldekortId"].asString() shouldBe meldekortId
+                melding["behandlingId"].asUUID() shouldBe behandlingId
+                melding["oppgaveId"].asUUID() shouldBe oppgaveId
+                melding["@behov"].values().map { it.asString() }.toSet() shouldBe setOf("MeldekortPeriode")
+            }
+        }
+    }
+
+    @Test
     fun `Skal ikke publisere søknadsavklaring eller meldekortperiode behov ved oppdatering av eksisterende oppgave`() {
         settOppOppgaveMediator { datasource, oppgaveMediator ->
             val oppgave = datasource.lagTestoppgave(tilstand = KLAR_TIL_BEHANDLING)
