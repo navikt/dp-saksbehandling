@@ -35,15 +35,18 @@ import no.nav.dagpenger.saksbehandling.hendelser.InnsendingMottattHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.Kategori
 import no.nav.dagpenger.saksbehandling.hendelser.KlageBehandlingUtført
 import no.nav.dagpenger.saksbehandling.hendelser.KlageinstansVedtakHendelse
+import no.nav.dagpenger.saksbehandling.hendelser.NotatHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.OpprettOppfølgingHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.ReturnerTilSaksbehandlingHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.SendTilKontrollHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.SettOppgaveAnsvarHendelse
+import no.nav.dagpenger.saksbehandling.hendelser.SlettNotatHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.TomHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.UtsettOppgaveHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.VedtakFattetHendelse
 import no.nav.dagpenger.saksbehandling.klage.UtfallType
 import no.nav.dagpenger.saksbehandling.tilgangsstyring.ManglendeTilgang
+import no.nav.dagpenger.saksbehandling.tilgangsstyring.SaksbehandlerErIkkeEier
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
@@ -748,6 +751,42 @@ class OppgaveTilstandTest {
     }
 
     @Test
+    fun `Bare eier av en oppgave kan endre eller slette notat`() {
+        val beslutter = Saksbehandler("kontroller", grupper = emptySet())
+        val saksbehandler = Saksbehandler("saksbehandler", grupper = emptySet())
+        lagOppgave(tilstandType = UNDER_KONTROLL, beslutter = beslutter).let { oppgave ->
+            shouldNotThrowAny {
+                oppgave.lagreNotat(
+                    NotatHendelse(
+                        oppgaveId = oppgave.oppgaveId,
+                        tekst = "test",
+                        utførtAv = beslutter,
+                    ),
+                )
+            }
+
+            shouldThrow<SaksbehandlerErIkkeEier> {
+                oppgave.lagreNotat(
+                    NotatHendelse(
+                        oppgaveId = oppgave.oppgaveId,
+                        tekst = "test",
+                        utførtAv = saksbehandler,
+                    ),
+                )
+            }
+
+            shouldThrow<SaksbehandlerErIkkeEier> {
+                oppgave.slettNotat(
+                    SlettNotatHendelse(
+                        oppgaveId = oppgave.oppgaveId,
+                        utførtAv = saksbehandler,
+                    ),
+                )
+            }
+        }
+    }
+
+    @Test
     fun `Nytt forslag til vedtak erstatter regelknagger og bevarer kontrollknagger på vent`() {
         val kontrollEmneknagger =
             Emneknagg.Kontroll.entries
@@ -777,7 +816,8 @@ class OppgaveTilstandTest {
             Emneknagg.Kontroll.entries
                 .map { it.visningsnavn }
                 .toSet()
-        val oppgave = lagOppgave(UNDER_BEHANDLING, emneknagger = kontrollEmneknagger + Emneknagg.Regelknagg.AVSLAG.visningsnavn)
+        val oppgave =
+            lagOppgave(UNDER_BEHANDLING, emneknagger = kontrollEmneknagger + Emneknagg.Regelknagg.AVSLAG.visningsnavn)
         val nyeEmneknagger = setOf(Emneknagg.Regelknagg.INNVILGELSE.visningsnavn)
         shouldNotThrow<Exception> {
             oppgave.oppgaveKlarTilBehandling(

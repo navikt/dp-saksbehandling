@@ -1340,6 +1340,7 @@ data class Oppgave private constructor(
             oppgave: Oppgave,
             notatHendelse: NotatHendelse,
         ) {
+            requireEierskapTilOppgave(oppgave, notatHendelse.utførtAv, notatHendelse.javaClass.simpleName)
             when (notat) {
                 null -> {
                     notat =
@@ -1361,6 +1362,7 @@ data class Oppgave private constructor(
             oppgave: Oppgave,
             slettNotatHendelse: SlettNotatHendelse,
         ) {
+            requireEierskapTilOppgave(oppgave, slettNotatHendelse.utførtAv, slettNotatHendelse.javaClass.simpleName)
             notat = null
         }
 
