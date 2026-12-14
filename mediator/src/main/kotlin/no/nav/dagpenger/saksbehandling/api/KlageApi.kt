@@ -35,7 +35,11 @@ fun Route.klageApi(
         authenticateSaksbehandler {
             route("opprett-manuelt") {
                 post {
-                    val klage: OpprettKlageDTO = call.receive<OpprettKlageDTO>()
+                    val klage: OpprettKlageDTO =
+                        call.receive<OpprettKlageDTO>().also {
+                            it.valider()
+                        }
+
                     val saksbehandler = applicationCallParser.saksbehandler(this.call)
                     mediator
                         .opprettManuellKlage(
@@ -168,6 +172,14 @@ fun Route.klageApi(
                 call.respond(HttpStatusCode.OK, klageDTO)
             }
         }
+    }
+}
+
+private fun OpprettKlageDTO.valider() {
+    runCatching {
+        this.journalpostId.toInt()
+    }.onFailure {
+        throw IllegalArgumentException("journalpostId:  ${this.journalpostId} er ikke en gyldig journalpostId. Må være et heltall")
     }
 }
 
