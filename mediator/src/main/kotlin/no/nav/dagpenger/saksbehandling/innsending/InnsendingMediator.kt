@@ -3,8 +3,6 @@ package no.nav.dagpenger.saksbehandling.innsending
 import com.github.navikt.tbd_libs.rapids_and_rivers.JsonMessage
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.RapidsConnection
 import io.github.oshai.kotlinlogging.KotlinLogging
-import java.time.LocalDateTime
-import java.util.UUID
 import no.nav.dagpenger.saksbehandling.Behandling
 import no.nav.dagpenger.saksbehandling.HendelseBehandler
 import no.nav.dagpenger.saksbehandling.KlageMediator
@@ -21,7 +19,10 @@ import no.nav.dagpenger.saksbehandling.hendelser.FerdigstillInnsendingHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.InnsendingMottattHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.KlageMottattHendelse
 import no.nav.dagpenger.saksbehandling.journalpost.JournalpostOppslag
+import no.nav.dagpenger.saksbehandling.journalpost.SafJournalpostOppslag
 import no.nav.dagpenger.saksbehandling.sak.SakMediator
+import java.time.LocalDateTime
+import java.util.UUID
 
 private val logger = KotlinLogging.logger {}
 
@@ -42,7 +43,7 @@ class InnsendingMediator(
     private val innsendingBehandler: InnsendingBehandler,
     private val transaksjoner: Transaksjoner,
     private val rapidsConnection: RapidsConnection,
-    private val journalpostOppslag: JournalpostOppslag,
+    private val journalpostOppslag: JournalpostOppslag = SafJournalpostOppslag("asdf", { "" }),
 ) {
     fun taImotInnsending(hendelse: InnsendingMottattHendelse): HåndterInnsendingResultat {
         val sisteSakId = sakMediator.finnSisteDagpengeSakId(hendelse.ident)
@@ -70,29 +71,32 @@ class InnsendingMediator(
         innsendingMottattHendelse: InnsendingMottattHendelse,
     ) {
         // Hent person. Hvis den ikke finnes eller ikke tilgang, kast exception
-        val saksbehandler = if (innsendingMottattHendelse.utførtAv is Saksbehandler) {
-            innsendingMottattHendelse.utførtAv as Saksbehandler
-        } else {
-            throw IllegalArgumentException("Utført av må være en Saksbehandler")
-        }
+        val saksbehandler =
+            if (innsendingMottattHendelse.utførtAv is Saksbehandler) {
+                innsendingMottattHendelse.utførtAv as Saksbehandler
+            } else {
+                throw IllegalArgumentException("Utført av må være en Saksbehandler")
+            }
         val person = personMediator.hentPerson(ident = innsendingMottattHendelse.ident, saksbehandler = saksbehandler)
 
-        //Kall SAF for å sjekke at journalpostId eksisterer og er på dagpengetema og ident. Hvis ikke, kast exception
+        // Kall SAF for å sjekke at journalpostId eksisterer og er på dagpengetema og ident. Hvis ikke, kast exception
         // Hent skjemakode fra journalposten via SAF??
-        val journalpost = journalpostOppslag.hentJournalpost(
-            journalpostId = innsendingMottattHendelse.journalpostId,
-            ident = innsendingMottattHendelse.ident,
-            saksbehandlerToken = saksbehandlerToken
-        )
+        val journalpost =
+            journalpostOppslag.hentJournalpost(
+                journalpostId = innsendingMottattHendelse.journalpostId,
+                ident = innsendingMottattHendelse.ident,
+                saksbehandlerToken = saksbehandlerToken,
+            )
         // TODO sett mottatt fra journalposten
-        val innsending = Innsending(
-            person = person,
-            journalpostId = innsendingMottattHendelse.journalpostId,
-            mottatt = LocalDateTime.now(),
-            skjemaKode = journalpost.skjemaKode,
-            kategori = innsendingMottattHendelse.kategori,
-            valgtSakId = sakId,
-        )
+        val innsending =
+            Innsending(
+                person = person,
+                journalpostId = innsendingMottattHendelse.journalpostId,
+                mottatt = LocalDateTime.now(),
+                skjemaKode = journalpost.skjemaKode,
+                kategori = innsendingMottattHendelse.kategori,
+                valgtSakId = sakId,
+            )
         val behandling =
             Behandling(
                 behandlingId = innsending.innsendingId,
@@ -275,4 +279,13 @@ class InnsendingMediator(
         }
 
     fun hentAlleSaker(ident: String): List<Sak> = sakMediator.finnSakHistorikk(ident)?.alleSaker() ?: emptyList()
+
+    fun opprettInnsending(
+        sakId: UUID,
+        journalpostId: String,
+        mottattDato: LocalDateTime,
+        saksbehandlerToken: String,
+    ) {
+        TODO("Not yet implemented")
+    }
 }

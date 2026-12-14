@@ -8,14 +8,20 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.prometheus.metrics.model.registry.PrometheusRegistry
+import no.nav.dagpenger.saksbehandling.serder.objectMapper
+import no.nav.dagpenger.saksbehandling.skjerming.createHttpClient
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import no.nav.dagpenger.saksbehandling.skjerming.createHttpClient
 
 interface JournalpostOppslag {
-    suspend fun hentJournalpost(journalpostId: String, ident: String, saksbehandlerToken: String): Journalpost
+    suspend fun hentJournalpost(
+        journalpostId: String,
+        ident: String,
+        saksbehandlerToken: String,
+    ): Journalpost
 }
 
 class SafJournalpostOppslag(
@@ -28,34 +34,43 @@ class SafJournalpostOppslag(
             engine: HttpClientEngine = CIO.create {},
             registry: PrometheusRegistry = PrometheusRegistry.defaultRegistry,
             timeout: Duration = 15.seconds,
-        ): HttpClient {
-            return createHttpClient(prometheusRegistry = registry, engine = engine, metricsBaseName = "dp_saksbehandling_saf_httpklient") {
+        ): HttpClient =
+            createHttpClient(
+                prometheusRegistry = registry,
+                engine = engine,
+                metricsBaseName = "dp_saksbehandling_saf_httpklient",
+            ) {
                 install(HttpTimeout) {
                     this.requestTimeoutMillis = timeout.inWholeMilliseconds
                 }
             }
-        }
     }
 
     override suspend fun hentJournalpost(
         journalpostId: String,
         ident: String,
-        saksbehandlerToken: String
-    ): Journalpost {
-        return httpClient.post(url) {
-            header(HttpHeaders.Authorization, "Bearer ${tokenProvider(saksbehandlerToken)}")
-            header(HttpHeaders.ContentType, "application/json")
-            header(HttpHeaders.Accept, "application/json")
-            setBody(JournalpostQuery(journalpostId))
-
-        }.body<SafRespons>()?.data?.let {
-
-            Journalpost(
-                journalpostId = journalpostId,
-                skjemaKode = it.journalpost?.dokumenter?.firstOrNull()?.brevkode ?: ""
-            )
-        }?: throw RuntimeException("Journalpost ikke funnet")
-    }
+        saksbehandlerToken: String,
+    ): Journalpost =
+        httpClient
+            .post(url) {
+                header(HttpHeaders.Authorization, "Bearer ${tokenProvider(saksbehandlerToken)}")
+                header(HttpHeaders.ContentType, "application/json")
+                header(HttpHeaders.Accept, "application/json")
+                setBody(JournalpostQuery(journalpostId))
+            }.bodyAsText()
+            .let { body ->
+                val response = objectMapper.readValue(body, SafRespons::class.java)
+                response.data?.let {
+                    Journalpost(
+                        journalpostId = journalpostId,
+                        skjemaKode =
+                            it.journalpost
+                                ?.dokumenter
+                                ?.firstOrNull()
+                                ?.brevkode ?: "",
+                    )
+                }
+            } ?: throw IllegalStateException("Feil ved henting av journalpost")
 }
 
 private data class JournalpostQuery(
@@ -137,6 +152,4 @@ private data class SafRespons(
 data class Journalpost(
     val journalpostId: String,
     val skjemaKode: String,
-) {
-
-}
+)

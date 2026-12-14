@@ -16,6 +16,7 @@ import no.nav.dagpenger.saksbehandling.api.models.BehandlingTypeDTO
 import no.nav.dagpenger.saksbehandling.api.models.BehandlingVariantDTO
 import no.nav.dagpenger.saksbehandling.api.models.FerdigstillInnsendingRequestDTO
 import no.nav.dagpenger.saksbehandling.api.models.InnsendingDTO
+import no.nav.dagpenger.saksbehandling.api.models.OpprettInnsendingRequestDTO
 import no.nav.dagpenger.saksbehandling.api.models.TynnBehandlingDTO
 import no.nav.dagpenger.saksbehandling.api.models.TynnSakDTO
 import no.nav.dagpenger.saksbehandling.audit.Auditlogg
@@ -27,7 +28,6 @@ import no.nav.dagpenger.saksbehandling.innsending.InnsendingMediator
 import no.nav.dagpenger.saksbehandling.jwt.ApplicationCallParser
 import no.nav.dagpenger.saksbehandling.jwt.jwt
 import java.util.UUID
-import no.nav.dagpenger.saksbehandling.api.models.OpprettInnsendingRequestDTO
 
 fun Route.innsendingApi(
     mediator: InnsendingMediator,
@@ -39,13 +39,17 @@ fun Route.innsendingApi(
             post {
                 val request = call.receive<OpprettInnsendingRequestDTO>()
                 val saksbehandlerToken = call.request.jwt()
-                val innsending = mediator.opprettInnsending(
-                    sakId = request.sakId,
-                    journalpostId = request.journalpostId,
-                    mottattDato = request.mottattDato,
-                    saksbehandlerToken = saksbehandlerToken,
+                val innsending =
+                    mediator.opprettInnsending(
+                        sakId = request.sakId,
+                        journalpostId = request.journalpostId,
+                        mottattDato = request.mottattDato,
+                        saksbehandlerToken = saksbehandlerToken,
+                    )
+                call.respond(
+                    HttpStatusCode.Created,
+                    "",
                 )
-                call.respond(HttpStatusCode.Created, innsending.tilInnsendingDTO(mediator.hentAlleSaker(innsending.person.ident)))
             }
         }
     }

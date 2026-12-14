@@ -42,6 +42,7 @@ class Innsending private constructor(
         valgtSakId = valgtSakId,
         søknadId = null,
     )
+
     companion object {
         fun opprett(
             hendelse: InnsendingMottattHendelse,
