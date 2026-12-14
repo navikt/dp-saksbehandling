@@ -29,7 +29,7 @@ private val logger = KotlinLogging.logger {}
 data class KlageBehandling private constructor(
     val behandlingId: UUID = UUIDv7.ny(),
     val opprettet: LocalDateTime,
-    private val opplysninger: Set<Opplysning> = lagOpplysninger(V2),
+    private val opplysninger: Set<Opplysning>,
     private var tilstand: KlageTilstand = Behandles,
     private val journalpostId: String? = null,
     private var behandlendeEnhet: String? = null,
@@ -56,7 +56,7 @@ data class KlageBehandling private constructor(
         opprettet = opprettet,
         opplysninger =
             lagOpplysninger(
-                opplysninger = OpplysningType.entries.toSet(),
+                opplysninger = V2,
                 behandlingIderSomKanPåklages = behandlingIderSomKanPåklages,
             ),
     )
@@ -69,7 +69,7 @@ data class KlageBehandling private constructor(
         fun rehydrer(
             behandlingId: UUID,
             opprettet: LocalDateTime,
-            opplysninger: Set<Opplysning> = lagOpplysninger(OpplysningType.entries.toSet()),
+            opplysninger: Set<Opplysning> = lagOpplysninger(V2),
             tilstand: KlageTilstand,
             journalpostId: String?,
             behandlendeEnhet: String?,
