@@ -10,7 +10,10 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpProtocolVersion
+import io.ktor.server.auth.UserIdPrincipal
 import io.prometheus.metrics.model.registry.PrometheusRegistry
+import no.nav.dagpenger.saksbehandling.pdl.PDLKlient
 import no.nav.dagpenger.saksbehandling.serder.objectMapper
 import no.nav.dagpenger.saksbehandling.skjerming.createHttpClient
 import kotlin.time.Duration
@@ -24,11 +27,42 @@ interface JournalpostOppslag {
     ): Journalpost
 }
 
+class JournalpostOppslagImpl(
+    private val safJournalpostOppslag: SafJournalpostOppslag,
+    private val pdlKlient: PDLKlient
+
+) : JournalpostOppslag {
+    override suspend fun hentJournalpost(
+        journalpostId: String,
+        ident: String,
+        saksbehandlerToken: String
+    ): Journalpost {
+        val journalpost = safJournalpostOppslag.hentJournalpost(
+            journalpostId = journalpostId,
+            saksbehandlerToken = saksbehandlerToken
+        )
+
+        val identer = pdlKlient.identer(ident).getOrThrow().map {
+            it.ident
+        }
+
+        return if (!identer.contains(journalpost.bruker?.id)) {
+            throw IllegalStateException("Fant ikke identer i PDL")
+        } else {
+            Journalpost(
+                journalpost.journalpostId,
+                journalpost.dokumenter?.first()?.brevkode ?: throw IllegalStateException("Fant ikke brevkode"),
+            )
+        }
+    }
+}
+
+
 class SafJournalpostOppslag(
     private val url: String,
     private val tokenProvider: (String) -> String,
     private val httpClient: HttpClient = lagSafHttpClient(),
-) : JournalpostOppslag {
+) {
     companion object {
         fun lagSafHttpClient(
             engine: HttpClientEngine = CIO.create {},
@@ -46,11 +80,10 @@ class SafJournalpostOppslag(
             }
     }
 
-    override suspend fun hentJournalpost(
+    suspend fun hentJournalpost(
         journalpostId: String,
-        ident: String,
         saksbehandlerToken: String,
-    ): Journalpost =
+    ): SafRespons.Journalpost =
         httpClient
             .post(url) {
                 header(HttpHeaders.Authorization, "Bearer ${tokenProvider(saksbehandlerToken)}")
@@ -59,17 +92,7 @@ class SafJournalpostOppslag(
                 setBody(JournalpostQuery(journalpostId))
             }.bodyAsText()
             .let { body ->
-                val response = objectMapper.readValue(body, SafRespons::class.java)
-                response.data?.let {
-                    Journalpost(
-                        journalpostId = journalpostId,
-                        skjemaKode =
-                            it.journalpost
-                                ?.dokumenter
-                                ?.firstOrNull()
-                                ?.brevkode ?: "",
-                    )
-                }
+                objectMapper.readValue(body, SafRespons::class.java)?.data?.journalpost
             } ?: throw IllegalStateException("Feil ved henting av journalpost")
 }
 
@@ -104,7 +127,7 @@ private data class JournalpostQuery(
         """.trimIndent()
 }
 
-private data class SafRespons(
+data class SafRespons(
     val data: Data?,
     val errors: List<SafFeil>?,
 ) {
