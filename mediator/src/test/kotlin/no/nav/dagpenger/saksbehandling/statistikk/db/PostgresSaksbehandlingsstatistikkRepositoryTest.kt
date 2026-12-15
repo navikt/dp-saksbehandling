@@ -209,7 +209,7 @@ class PostgresSaksbehandlingsstatistikkRepositoryTest {
                 ReturnerTilSaksbehandlingHendelse(
                     oppgaveId = oppgave.oppgaveId,
                     utførtAv = beslutter,
-                    årsak = ReturnerTilSaksbehandlingÅrsak.FEIL_HJEMMEL,
+                    årsak = ReturnerTilSaksbehandlingÅrsak.FEIL_UTFALL,
                 ),
             )
             oppgave.avbryt(
@@ -229,7 +229,7 @@ class PostgresSaksbehandlingsstatistikkRepositoryTest {
                     tilstandsendring.beslutterIdent shouldBe null
                     tilstandsendring.saksbehandlerIdent shouldBe null
                     tilstandsendring.behandlingÅrsak shouldBe null
-                    tilstandsendring.resultatBegrunnelse shouldBe "FEIL_HJEMMEL"
+                    tilstandsendring.resultatBegrunnelse shouldBe "FEIL_UTFALL"
                 }
                 it.last().let { tilstandsendring ->
                     tilstandsendring.tilstandsendring.tilstand shouldBe "AVBRUTT_MANUELT"
