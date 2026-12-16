@@ -17,10 +17,10 @@ import no.nav.dagpenger.saksbehandling.hendelser.BehandlingAvbruttHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.BehandlingOpprettetForSøknadHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.FerdigstillInnsendingHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.InnsendingMottattHendelse
+import no.nav.dagpenger.saksbehandling.hendelser.Kategori
 import no.nav.dagpenger.saksbehandling.hendelser.KlageMottattHendelse
 import no.nav.dagpenger.saksbehandling.journalpost.JournalpostOppslag
 import no.nav.dagpenger.saksbehandling.sak.SakMediator
-import java.time.LocalDateTime
 import java.util.UUID
 
 private val logger = KotlinLogging.logger {}
@@ -65,37 +65,46 @@ class InnsendingMediator(
     }
 
     suspend fun opprettManuelt(
+        journalpostId: String,
+        ident: String,
         sakId: UUID,
+        kategori: Kategori,
+        saksbehandler: Saksbehandler,
         saksbehandlerToken: String,
-        innsendingMottattHendelse: InnsendingMottattHendelse,
-    ) {
-        // Hent person. Hvis den ikke finnes eller ikke tilgang, kast exception
-        val saksbehandler =
-            if (innsendingMottattHendelse.utførtAv is Saksbehandler) {
-                innsendingMottattHendelse.utførtAv as Saksbehandler
-            } else {
-                throw IllegalArgumentException("Utført av må være en Saksbehandler")
-            }
-        val person = personMediator.hentPerson(ident = innsendingMottattHendelse.ident, saksbehandler = saksbehandler)
+    ): Innsending {
+        val person =
+            personMediator.hentPerson(
+                ident = ident,
+                saksbehandler = saksbehandler,
+            )
 
-        // Kall SAF for å sjekke at journalpostId eksisterer og er på dagpengetema og ident. Hvis ikke, kast exception
-        // Hent skjemakode fra journalposten via SAF??
         val journalpost =
             journalpostOppslag.hentJournalpostForIdent(
-                journalpostId = innsendingMottattHendelse.journalpostId,
-                ident = innsendingMottattHendelse.ident,
+                journalpostId = journalpostId,
+                ident = ident,
                 saksbehandlerToken = saksbehandlerToken,
             )
-        // TODO sett mottatt fra journalposten
         val innsending =
             Innsending(
                 person = person,
-                journalpostId = innsendingMottattHendelse.journalpostId,
-                mottatt = LocalDateTime.now(),
+                journalpostId = journalpostId,
+                mottatt = journalpost.mottattTidspunkt,
                 skjemaKode = journalpost.skjemaKode,
-                kategori = innsendingMottattHendelse.kategori,
+                kategori = kategori,
                 valgtSakId = sakId,
             )
+
+        val innsendingMottattHendelse =
+            InnsendingMottattHendelse(
+                ident = ident,
+                journalpostId = journalpostId,
+                registrertTidspunkt = journalpost.mottattTidspunkt,
+                søknadId = null,
+                skjemaKode = journalpost.skjemaKode,
+                kategori = kategori,
+                utførtAv = saksbehandler,
+            )
+
         val behandling =
             Behandling(
                 behandlingId = innsending.innsendingId,
@@ -104,7 +113,7 @@ class InnsendingMediator(
                 utløstAv = HendelseBehandler.Intern.Innsending,
             )
 
-        transaksjoner.transaksjon { ctx ->
+        return transaksjoner.transaksjon { ctx ->
             innsendingRepository.lagre(innsending, ctx)
             sakMediator.knyttBehandlingTilSak(
                 behandling = behandling,
@@ -118,9 +127,8 @@ class InnsendingMediator(
                 person = person,
                 ctx = ctx,
             )
+            innsending
         }
-
-//        val sak = sakMediator.knyttBehandlingTilSak()
     }
 
     private fun søknadErFerdigBehandlet(hendelse: InnsendingMottattHendelse): Boolean =
@@ -278,13 +286,4 @@ class InnsendingMediator(
         }
 
     fun hentAlleSaker(ident: String): List<Sak> = sakMediator.finnSakHistorikk(ident)?.alleSaker() ?: emptyList()
-
-    fun opprettInnsending(
-        sakId: UUID,
-        journalpostId: String,
-        mottattTidspunkt: LocalDateTime,
-        saksbehandlerToken: String,
-    ): Innsending {
-        TODO("Not yet implemented")
-    }
 }

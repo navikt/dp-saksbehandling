@@ -3052,9 +3052,6 @@ components:
     OpprettInnsendingRequest:
       type: object
       properties:
-        mottattTidspunkt:
-          type: string
-          format: date-time
         ident:
           type: string
         sakId:
@@ -3065,10 +3062,10 @@ components:
         kategori:
           $ref: '#/components/schemas/InnsendingKategori'
       required:
-        - mottattTidspunkt
         - ident
         - sakId
         - journalpostId
+        - kategori
 
     FerdigstillInnsendingRequest:
       type: object

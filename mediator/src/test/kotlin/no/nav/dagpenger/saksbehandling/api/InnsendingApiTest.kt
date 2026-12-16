@@ -21,8 +21,10 @@ import io.mockk.slot
 import no.nav.dagpenger.aktivitetslogg.AuditOperasjon
 import no.nav.dagpenger.saksbehandling.Configuration
 import no.nav.dagpenger.saksbehandling.Sak
+import no.nav.dagpenger.saksbehandling.Saksbehandler
 import no.nav.dagpenger.saksbehandling.TestHelper
 import no.nav.dagpenger.saksbehandling.TestHelper.ISO_TIMESTAMP
+import no.nav.dagpenger.saksbehandling.TilgangType.SAKSBEHANDLER
 import no.nav.dagpenger.saksbehandling.UUIDv7
 import no.nav.dagpenger.saksbehandling.api.MockAzure.Companion.autentisert
 import no.nav.dagpenger.saksbehandling.api.MockAzure.Companion.gyldigSaksbehandlerToken
@@ -30,15 +32,15 @@ import no.nav.dagpenger.saksbehandling.api.MockAzure.Companion.gyldigTokenForADG
 import no.nav.dagpenger.saksbehandling.audit.Auditlogg
 import no.nav.dagpenger.saksbehandling.audit.TestAuditlogg
 import no.nav.dagpenger.saksbehandling.hendelser.FerdigstillInnsendingHendelse
+import no.nav.dagpenger.saksbehandling.hendelser.Kategori
 import no.nav.dagpenger.saksbehandling.innsending.Aksjon
 import no.nav.dagpenger.saksbehandling.innsending.Innsending
 import no.nav.dagpenger.saksbehandling.innsending.InnsendingMediator
+import okhttp3.internal.dns.DnsMessage.Companion.response
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
-import java.time.LocalDateTime
-import java.time.temporal.ChronoUnit
 import java.util.UUID
 import java.util.stream.Stream
 
@@ -88,17 +90,29 @@ class InnsendingApiTest {
     fun `Skal kunne opprette en innsending`() {
         val testInnsending = TestHelper.lagInnsending(innsendingId)
         val sakId = UUID.randomUUID()
-        val mottattTidspunkt = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
         val journalPostId = "123"
         val ident = "123"
-        val saksbehandlerToken = gyldigSaksbehandlerToken()
+        val kategori = "NY_SØKNAD"
+
+        val saksbehandler =
+            Saksbehandler(
+                navIdent = "saksbehandler",
+                grupper = setOf("SaksbehandlerADGruppe"),
+                tilganger = setOf(SAKSBEHANDLER),
+            )
+        val saksbehandlerToken =
+            gyldigSaksbehandlerToken(
+                navIdent = saksbehandler.navIdent,
+            )
         val innsendingMediator =
             mockk<InnsendingMediator>().also {
-                every {
-                    it.opprettInnsending(
-                        sakId = sakId,
+                coEvery {
+                    it.opprettManuelt(
                         journalpostId = journalPostId,
-                        mottattTidspunkt = mottattTidspunkt,
+                        ident = ident,
+                        sakId = sakId,
+                        kategori = Kategori.valueOf(kategori),
+                        saksbehandler = saksbehandler,
                         saksbehandlerToken = saksbehandlerToken,
                     )
                 } returns testInnsending
@@ -106,20 +120,24 @@ class InnsendingApiTest {
 
         withInnsendingApi(innsendingMediator) {
             //language=Json
-            client.post("innsending/opprett") {
-                autentisert(token = saksbehandlerToken)
-                this.header(HttpHeaders.Accept, "application/json")
-                setBody(
-                    """
-                    {
-                      "mottattDato": "$mottattTidspunkt",
-                      "ident": "$ident",
-                      "sakId": "$sakId",
-                      "journalpostId": "$journalPostId"
-                    }
-                    """.trimIndent(),
-                )
-            }
+            client
+                .post("innsending/opprett") {
+                    autentisert(token = saksbehandlerToken)
+                    this.header(HttpHeaders.ContentType, "application/json")
+                    this.header(HttpHeaders.Accept, "application/json")
+                    setBody(
+                        """
+                        {
+                          "ident": "$ident",
+                          "sakId": "$sakId",
+                          "journalpostId": "$journalPostId",
+                          "kategori": "$kategori"
+                        }
+                        """.trimIndent(),
+                    )
+                }.let { response ->
+                    response.status shouldBe HttpStatusCode.Created
+                }
         }
     }
 

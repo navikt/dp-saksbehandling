@@ -13,6 +13,7 @@ import io.prometheus.metrics.model.registry.PrometheusRegistry
 import no.nav.dagpenger.saksbehandling.pdl.PDLKlient
 import no.nav.dagpenger.saksbehandling.serder.objectMapper
 import no.nav.dagpenger.saksbehandling.skjerming.createHttpClient
+import java.time.LocalDateTime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -48,8 +49,11 @@ class JournalpostOppslagImpl(
             throw IllegalStateException("Fant ikke identer i PDL")
         } else {
             Journalpost(
-                journalpost.journalpostId,
-                journalpost.dokumenter?.first()?.brevkode ?: throw IllegalStateException("Fant ikke brevkode"),
+                journalpostId = journalpost.journalpostId,
+                skjemaKode =
+                    journalpost.dokumenter?.first()?.brevkode
+                        ?: throw IllegalStateException("Fant ikke brevkode"),
+                mottattTidspunkt = journalpost.mottattTidspunkt(),
             )
         }
     }
@@ -149,7 +153,14 @@ data class SafRespons(
         val relevanteDatoer: List<RelevantDato>?,
         val bruker: Bruker?,
         val dokumenter: List<Dokument>?,
-    )
+    ) {
+        fun mottattTidspunkt(): LocalDateTime {
+            requireNotNull(relevanteDatoer)
+            return relevanteDatoer.single { it.datotype == "DATO_REGISTRERT" }.let {
+                LocalDateTime.parse(it.dato)
+            }
+        }
+    }
 
     data class RelevantDato(
         val dato: String,
@@ -172,4 +183,5 @@ data class SafRespons(
 data class Journalpost(
     val journalpostId: String,
     val skjemaKode: String,
+    val mottattTidspunkt: LocalDateTime,
 )

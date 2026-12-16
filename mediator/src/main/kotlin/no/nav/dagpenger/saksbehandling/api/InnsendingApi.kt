@@ -22,6 +22,7 @@ import no.nav.dagpenger.saksbehandling.api.models.TynnBehandlingDTO
 import no.nav.dagpenger.saksbehandling.api.models.TynnSakDTO
 import no.nav.dagpenger.saksbehandling.audit.Auditlogg
 import no.nav.dagpenger.saksbehandling.hendelser.FerdigstillInnsendingHendelse
+import no.nav.dagpenger.saksbehandling.hendelser.Kategori
 import no.nav.dagpenger.saksbehandling.innsending.Aksjon
 import no.nav.dagpenger.saksbehandling.innsending.Aksjon.Avslutt
 import no.nav.dagpenger.saksbehandling.innsending.Innsending
@@ -38,16 +39,20 @@ fun Route.innsendingApi(
     route("/innsending/opprett") {
         authenticateSaksbehandler {
             post {
+                val saksbehandler = applicationCallParser.saksbehandler(call)
                 val request = call.receive<OpprettInnsendingRequestDTO>()
                 val saksbehandlerToken = call.request.jwt()
                 val innsendingId =
                     mediator
-                        .opprettInnsending(
-                            sakId = request.sakId,
+                        .opprettManuelt(
                             journalpostId = request.journalpostId,
-                            mottattTidspunkt = request.mottattTidspunkt,
+                            ident = request.ident,
+                            sakId = request.sakId,
+                            kategori = Kategori.valueOf(request.kategori.name),
+                            saksbehandler = saksbehandler,
                             saksbehandlerToken = saksbehandlerToken,
                         ).innsendingId
+
                 call.respond(
                     status = HttpStatusCode.Created,
                     message =
