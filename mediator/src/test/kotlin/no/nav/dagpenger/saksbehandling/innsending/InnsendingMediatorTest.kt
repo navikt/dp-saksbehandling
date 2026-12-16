@@ -213,6 +213,7 @@ class InnsendingMediatorTest {
                         },
                     transaksjoner = Transaksjoner(DatabaseSession(it)),
                     rapidsConnection = rapidsConnection,
+                    journalpostOppslag = mockk(relaxed = true),
                 )
 
             sakMediator.merkSakenSomDpSak(
@@ -286,6 +287,7 @@ class InnsendingMediatorTest {
                         },
                     transaksjoner = Transaksjoner(DatabaseSession(it)),
                     rapidsConnection = rapidsConnection,
+                    journalpostOppslag = mockk(relaxed = true),
                 ).ferdigstill(
                     hendelse =
                         FerdigstillInnsendingHendelse(
@@ -415,6 +417,7 @@ class InnsendingMediatorTest {
                                 )
                         },
                     transaksjoner = transaksjoner,
+                    journalpostOppslag = mockk(relaxed = true),
                     rapidsConnection = rapidsConnection,
                 )
             sakMediator.merkSakenSomDpSak(
@@ -520,6 +523,7 @@ class InnsendingMediatorTest {
                     innsendingRepository = innsendingRepository,
                     innsendingBehandler = mockk(),
                     transaksjoner = Transaksjoner(DatabaseSession(it)),
+                    journalpostOppslag = mockk(relaxed = true),
                     rapidsConnection = rapidsConnection,
                 )
 
@@ -614,6 +618,7 @@ class InnsendingMediatorTest {
                     innsendingRepository = innsendingRepository,
                     innsendingBehandler = mockk(),
                     transaksjoner = mockk(relaxed = true),
+                    journalpostOppslag = mockk(relaxed = true),
                     rapidsConnection = rapidsConnection,
                 )
 
@@ -655,6 +660,7 @@ class InnsendingMediatorTest {
                 innsendingRepository = innsendingRepository,
                 innsendingBehandler = innsendingBehandler,
                 transaksjoner = mockk(relaxed = true),
+                journalpostOppslag = mockk(relaxed = true),
                 rapidsConnection = rapidsConnection,
             )
 
@@ -703,6 +709,7 @@ class InnsendingMediatorTest {
                 innsendingRepository = innsendingRepository,
                 innsendingBehandler = innsendingBehandler,
                 transaksjoner = mockk(relaxed = true),
+                journalpostOppslag = mockk(relaxed = true),
                 rapidsConnection = rapidsConnection,
             )
 
@@ -794,6 +801,7 @@ class InnsendingMediatorTest {
                     innsendingRepository = innsendingRepository,
                     innsendingBehandler = mockk(),
                     transaksjoner = Transaksjoner(DatabaseSession(it)),
+                    journalpostOppslag = mockk(relaxed = true),
                     rapidsConnection = rapidsConnection,
                 )
             val innsendingMottattHendelse =
@@ -928,6 +936,7 @@ class InnsendingMediatorTest {
                             oppfølgingMediator = mockk(),
                         ),
                     transaksjoner = Transaksjoner(DatabaseSession(it)),
+                    journalpostOppslag = mockk(relaxed = true),
                     rapidsConnection = rapidsConnection,
                 )
             val innsendingMottattHendelse =
@@ -1095,6 +1104,7 @@ class InnsendingMediatorTest {
                             oppfølgingMediator = mockk(),
                         ),
                     transaksjoner = Transaksjoner(DatabaseSession(it)),
+                    journalpostOppslag = mockk(relaxed = true),
                     rapidsConnection = rapidsConnection,
                 )
             val innsendingMottattHendelse =
@@ -1241,6 +1251,7 @@ class InnsendingMediatorTest {
                     innsendingRepository = innsendingRepository,
                     innsendingBehandler = mockk(),
                     transaksjoner = Transaksjoner(databaseSession),
+                    journalpostOppslag = mockk(relaxed = true),
                     rapidsConnection = rapidsConnection,
                 )
 
@@ -1325,6 +1336,7 @@ class InnsendingMediatorTest {
                     innsendingRepository = innsendingRepository,
                     innsendingBehandler = mockk(),
                     transaksjoner = Transaksjoner(databaseSession),
+                    journalpostOppslag = mockk(relaxed = true),
                     rapidsConnection = rapidsConnection,
                 )
 
@@ -1415,6 +1427,7 @@ class InnsendingMediatorTest {
                 innsendingRepository = innsendingRepository,
                 innsendingBehandler = mockk(),
                 transaksjoner = Transaksjoner(databaseSession),
+                journalpostOppslag = mockk(relaxed = true),
                 rapidsConnection = rapidsConnection,
             ).taImotInnsending(
                 InnsendingMottattHendelse(
@@ -1444,6 +1457,7 @@ class InnsendingMediatorTest {
                     innsendingRepository = innsendingRepository,
                     innsendingBehandler = mockk(),
                     transaksjoner = Transaksjoner(databaseSession),
+                    journalpostOppslag = mockk(relaxed = true),
                     rapidsConnection = rapidsConnection,
                 )
 

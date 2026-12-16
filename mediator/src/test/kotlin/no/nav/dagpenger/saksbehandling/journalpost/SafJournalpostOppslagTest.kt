@@ -1,13 +1,13 @@
 package no.nav.dagpenger.saksbehandling.journalpost
 
 import kotlinx.coroutines.runBlocking
-import no.nav.dagpenger.saksbehandling.journalpost.SafJournalpostOppslag.Companion.lagSafHttpClient
+import no.nav.dagpenger.saksbehandling.journalpost.SafKlient.Companion.lagSafHttpClient
 import org.junit.jupiter.api.Test
 
 class SafJournalpostOppslagTest {
     @Test
     fun hubba() {
-        SafJournalpostOppslag(
+        SafKlient(
             url = "https://saf-q2.dev-fss-pub.nais.io/graphql",
             tokenProvider = {
                 """""".trimIndent()
@@ -15,7 +15,7 @@ class SafJournalpostOppslagTest {
             httpClient = lagSafHttpClient(),
         ).let {
             runBlocking {
-                print(it.hentJournalpost("454255028", "asfdasf", "asdf"))
+                print(it.hentJournalpost("454255028", "asfdasf"))
             }
         }
     }

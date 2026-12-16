@@ -1,7 +1,6 @@
 package no.nav.dagpenger.saksbehandling.journalpost
 
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.HttpTimeout
@@ -10,8 +9,6 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpProtocolVersion
-import io.ktor.server.auth.UserIdPrincipal
 import io.prometheus.metrics.model.registry.PrometheusRegistry
 import no.nav.dagpenger.saksbehandling.pdl.PDLKlient
 import no.nav.dagpenger.saksbehandling.serder.objectMapper
@@ -20,7 +17,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 interface JournalpostOppslag {
-    suspend fun hentJournalpost(
+    suspend fun hentJournalpostForIdent(
         journalpostId: String,
         ident: String,
         saksbehandlerToken: String,
@@ -28,23 +25,24 @@ interface JournalpostOppslag {
 }
 
 class JournalpostOppslagImpl(
-    private val safJournalpostOppslag: SafJournalpostOppslag,
-    private val pdlKlient: PDLKlient
-
+    private val safKlient: SafKlient,
+    private val pdlKlient: PDLKlient,
 ) : JournalpostOppslag {
-    override suspend fun hentJournalpost(
+    override suspend fun hentJournalpostForIdent(
         journalpostId: String,
         ident: String,
-        saksbehandlerToken: String
+        saksbehandlerToken: String,
     ): Journalpost {
-        val journalpost = safJournalpostOppslag.hentJournalpost(
-            journalpostId = journalpostId,
-            saksbehandlerToken = saksbehandlerToken
-        )
+        val journalpost =
+            safKlient.hentJournalpost(
+                journalpostId = journalpostId,
+                saksbehandlerToken = saksbehandlerToken,
+            )
 
-        val identer = pdlKlient.identer(ident).getOrThrow().map {
-            it.ident
-        }
+        val identer =
+            pdlKlient.identer(ident).getOrThrow().map {
+                it.ident
+            }
 
         return if (!identer.contains(journalpost.bruker?.id)) {
             throw IllegalStateException("Fant ikke identer i PDL")
@@ -57,8 +55,7 @@ class JournalpostOppslagImpl(
     }
 }
 
-
-class SafJournalpostOppslag(
+class SafKlient(
     private val url: String,
     private val tokenProvider: (String) -> String,
     private val httpClient: HttpClient = lagSafHttpClient(),

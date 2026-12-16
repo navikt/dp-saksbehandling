@@ -199,7 +199,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OppgaveOversikt'
+                $ref: '#/components/schemas/InnsendingOpprettetResponse'
         '400':
           description: Ugyldig forespørsel
           content:
@@ -3052,7 +3052,7 @@ components:
     OpprettInnsendingRequest:
       type: object
       properties:
-        mottattDato:
+        mottattTidspunkt:
           type: string
           format: date-time
         ident:
@@ -3065,7 +3065,7 @@ components:
         kategori:
           $ref: '#/components/schemas/InnsendingKategori'
       required:
-        - mottattDato
+        - mottattTidspunkt
         - ident
         - sakId
         - journalpostId
@@ -3216,6 +3216,16 @@ components:
           description: Frist for oppgaven (YYYY-MM-DD). Oppgaven settes på vent til denne dato.
       required:
         - tittel
+
+    InnsendingOpprettetResponse:
+      type: object
+      properties:
+        innsendingId:
+          type: string
+          format: uuid
+          description: ID til den opprettede Innsendingen
+      required:
+        - innsendingId
 
     OpprettOppfolgingResponse:
       type: object

@@ -2220,6 +2220,7 @@ OppgaveMediatorTest {
                     innsendingBehandler = mockk(),
                     transaksjoner = Transaksjoner(DatabaseSession(it)),
                     rapidsConnection = mockk(relaxed = true),
+                    journalpostOppslag = mockk(relaxed = true),
                 )
             sakMediator.merkSakenSomDpSak(
                 vedtakFattetHendelse =

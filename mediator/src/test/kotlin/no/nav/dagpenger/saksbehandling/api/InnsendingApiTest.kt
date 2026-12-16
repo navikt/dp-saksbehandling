@@ -6,6 +6,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -24,6 +25,7 @@ import no.nav.dagpenger.saksbehandling.TestHelper
 import no.nav.dagpenger.saksbehandling.TestHelper.ISO_TIMESTAMP
 import no.nav.dagpenger.saksbehandling.UUIDv7
 import no.nav.dagpenger.saksbehandling.api.MockAzure.Companion.autentisert
+import no.nav.dagpenger.saksbehandling.api.MockAzure.Companion.gyldigSaksbehandlerToken
 import no.nav.dagpenger.saksbehandling.api.MockAzure.Companion.gyldigTokenForADGruppe
 import no.nav.dagpenger.saksbehandling.audit.Auditlogg
 import no.nav.dagpenger.saksbehandling.audit.TestAuditlogg
@@ -35,6 +37,9 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
+import java.util.UUID
 import java.util.stream.Stream
 
 class InnsendingApiTest {
@@ -58,6 +63,16 @@ class InnsendingApiTest {
         val innsendingMediator = mockk<InnsendingMediator>()
         withInnsendingApi(innsendingMediator) {
             client.get("innsending/$innsendingId").status shouldBe HttpStatusCode.Unauthorized
+            client.post("innsending/opprett") {
+                setBody(
+                    """
+                    "mottattDato" : "2026-11-11"
+                    "ident" :  "123"
+                    "sakId" : "uuid"
+                    "journalpostId" : "123"
+                    """.trimIndent(),
+                )
+            }
             client
                 .put("innsending/$innsendingId/ferdigstill") {
                     headers[HttpHeaders.ContentType] = "application/json"
@@ -66,6 +81,45 @@ class InnsendingApiTest {
                 }.let { response ->
                     response.status shouldBe HttpStatusCode.Unauthorized
                 }
+        }
+    }
+
+    @Test
+    fun `Skal kunne opprette en innsending`() {
+        val testInnsending = TestHelper.lagInnsending(innsendingId)
+        val sakId = UUID.randomUUID()
+        val mottattTidspunkt = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
+        val journalPostId = "123"
+        val ident = "123"
+        val saksbehandlerToken = gyldigSaksbehandlerToken()
+        val innsendingMediator =
+            mockk<InnsendingMediator>().also {
+                every {
+                    it.opprettInnsending(
+                        sakId = sakId,
+                        journalpostId = journalPostId,
+                        mottattTidspunkt = mottattTidspunkt,
+                        saksbehandlerToken = saksbehandlerToken,
+                    )
+                } returns testInnsending
+            }
+
+        withInnsendingApi(innsendingMediator) {
+            //language=Json
+            client.post("innsending/opprett") {
+                autentisert(token = saksbehandlerToken)
+                this.header(HttpHeaders.Accept, "application/json")
+                setBody(
+                    """
+                    {
+                      "mottattDato": "$mottattTidspunkt",
+                      "ident": "$ident",
+                      "sakId": "$sakId",
+                      "journalpostId": "$journalPostId"
+                    }
+                    """.trimIndent(),
+                )
+            }
         }
     }
 

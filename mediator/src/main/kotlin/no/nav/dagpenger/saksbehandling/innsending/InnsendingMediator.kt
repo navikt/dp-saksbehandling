@@ -19,7 +19,6 @@ import no.nav.dagpenger.saksbehandling.hendelser.FerdigstillInnsendingHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.InnsendingMottattHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.KlageMottattHendelse
 import no.nav.dagpenger.saksbehandling.journalpost.JournalpostOppslag
-import no.nav.dagpenger.saksbehandling.journalpost.SafJournalpostOppslag
 import no.nav.dagpenger.saksbehandling.sak.SakMediator
 import java.time.LocalDateTime
 import java.util.UUID
@@ -43,7 +42,7 @@ class InnsendingMediator(
     private val innsendingBehandler: InnsendingBehandler,
     private val transaksjoner: Transaksjoner,
     private val rapidsConnection: RapidsConnection,
-    private val journalpostOppslag: JournalpostOppslag = SafJournalpostOppslag("asdf", { "" }),
+    private val journalpostOppslag: JournalpostOppslag,
 ) {
     fun taImotInnsending(hendelse: InnsendingMottattHendelse): HåndterInnsendingResultat {
         val sisteSakId = sakMediator.finnSisteDagpengeSakId(hendelse.ident)
@@ -82,7 +81,7 @@ class InnsendingMediator(
         // Kall SAF for å sjekke at journalpostId eksisterer og er på dagpengetema og ident. Hvis ikke, kast exception
         // Hent skjemakode fra journalposten via SAF??
         val journalpost =
-            journalpostOppslag.hentJournalpost(
+            journalpostOppslag.hentJournalpostForIdent(
                 journalpostId = innsendingMottattHendelse.journalpostId,
                 ident = innsendingMottattHendelse.ident,
                 saksbehandlerToken = saksbehandlerToken,
@@ -283,9 +282,9 @@ class InnsendingMediator(
     fun opprettInnsending(
         sakId: UUID,
         journalpostId: String,
-        mottattDato: LocalDateTime,
+        mottattTidspunkt: LocalDateTime,
         saksbehandlerToken: String,
-    ) {
+    ): Innsending {
         TODO("Not yet implemented")
     }
 }

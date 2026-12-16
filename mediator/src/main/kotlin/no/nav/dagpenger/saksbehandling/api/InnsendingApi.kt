@@ -16,6 +16,7 @@ import no.nav.dagpenger.saksbehandling.api.models.BehandlingTypeDTO
 import no.nav.dagpenger.saksbehandling.api.models.BehandlingVariantDTO
 import no.nav.dagpenger.saksbehandling.api.models.FerdigstillInnsendingRequestDTO
 import no.nav.dagpenger.saksbehandling.api.models.InnsendingDTO
+import no.nav.dagpenger.saksbehandling.api.models.InnsendingOpprettetResponseDTO
 import no.nav.dagpenger.saksbehandling.api.models.OpprettInnsendingRequestDTO
 import no.nav.dagpenger.saksbehandling.api.models.TynnBehandlingDTO
 import no.nav.dagpenger.saksbehandling.api.models.TynnSakDTO
@@ -39,16 +40,20 @@ fun Route.innsendingApi(
             post {
                 val request = call.receive<OpprettInnsendingRequestDTO>()
                 val saksbehandlerToken = call.request.jwt()
-                val innsending =
-                    mediator.opprettInnsending(
-                        sakId = request.sakId,
-                        journalpostId = request.journalpostId,
-                        mottattDato = request.mottattDato,
-                        saksbehandlerToken = saksbehandlerToken,
-                    )
+                val innsendingId =
+                    mediator
+                        .opprettInnsending(
+                            sakId = request.sakId,
+                            journalpostId = request.journalpostId,
+                            mottattTidspunkt = request.mottattTidspunkt,
+                            saksbehandlerToken = saksbehandlerToken,
+                        ).innsendingId
                 call.respond(
-                    HttpStatusCode.Created,
-                    "",
+                    status = HttpStatusCode.Created,
+                    message =
+                        InnsendingOpprettetResponseDTO(
+                            innsendingId = innsendingId,
+                        ),
                 )
             }
         }
