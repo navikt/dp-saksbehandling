@@ -79,7 +79,7 @@ class InnsendingMediator(
             )
 
         val journalpost =
-            journalpostOppslag.hentJournalpostForIdent(
+            journalpostOppslag.hentInnkommendeDagpengerJournalpostForIdent(
                 journalpostId = journalpostId,
                 ident = ident,
                 saksbehandlerToken = saksbehandlerToken,
