@@ -9,7 +9,6 @@ import no.nav.dagpenger.saksbehandling.UtsendingSak
 import no.nav.dagpenger.saksbehandling.db.sak.SakRepository
 import no.nav.dagpenger.saksbehandling.hendelser.VedtakFattetHendelse
 import no.nav.dagpenger.saksbehandling.utsending.UtsendingMediator
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 
 class BehandlingsresultatMottakForAutomatiskVedtakUtsendingTest {
@@ -114,7 +113,6 @@ class BehandlingsresultatMottakForAutomatiskVedtakUtsendingTest {
     }
 
     @Test
-    @Disabled("Funksjonalitet ikke klar")
     fun `Skal håndtere behandlingsresultat for Arbeidssøkerperiode-hendelser automatisk behandlet med Stans`() {
         val utsendingMediatorMock = mockk<UtsendingMediator>(relaxed = true)
 
@@ -176,7 +174,6 @@ class BehandlingsresultatMottakForAutomatiskVedtakUtsendingTest {
     }
 
     @Test
-    @Disabled("Funksjonalitet ikke klar")
     fun `Skal ikke håndtere behandlingsresultat for Arbeidssøkerperiode-hendelser automatisk behandlet med annet enn Stans`() {
         val utsendingMediatorMock = mockk<UtsendingMediator>(relaxed = true)
 
@@ -219,7 +216,6 @@ class BehandlingsresultatMottakForAutomatiskVedtakUtsendingTest {
     }
 
     @Test
-    @Disabled("Funksjonalitet ikke klar")
     fun `Skal håndtere behandlingsresultat for Meldekort-hendelser automatisk behandlet med Stans`() {
         val utsendingMediatorMock = mockk<UtsendingMediator>(relaxed = true)
 
@@ -281,7 +277,6 @@ class BehandlingsresultatMottakForAutomatiskVedtakUtsendingTest {
     }
 
     @Test
-    @Disabled("Funksjonalitet ikke klar")
     fun `Skal håndtere behandlingsresultat for Meldekort-hendelser automatisk behandlet med endring for barnetilleggsats`() {
         val utsendingMediatorMock = mockk<UtsendingMediator>(relaxed = true)
 
@@ -353,7 +348,6 @@ class BehandlingsresultatMottakForAutomatiskVedtakUtsendingTest {
     }
 
     @Test
-    @Disabled("Funksjonalitet ikke klar")
     fun `Skal ignorere behandlingsresultat for Meldekort-hendelser automatisk behandlet med endring og arvet barnetilleggsats`() {
         val utsendingMediatorMock = mockk<UtsendingMediator>(relaxed = true)
 
@@ -414,7 +408,6 @@ class BehandlingsresultatMottakForAutomatiskVedtakUtsendingTest {
     }
 
     @Test
-    @Disabled("Funksjonalitet ikke klar")
     fun `Skal ikke håndtere behandlingsresultat for Meldekort-hendelser automatisk behandlet med annet enn Stans`() {
         val utsendingMediatorMock = mockk<UtsendingMediator>(relaxed = true)
 

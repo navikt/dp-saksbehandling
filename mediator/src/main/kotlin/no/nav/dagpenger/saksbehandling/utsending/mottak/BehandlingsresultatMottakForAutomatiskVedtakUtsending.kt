@@ -57,22 +57,19 @@ internal class BehandlingsresultatMottakForAutomatiskVedtakUtsending(
 
             HendelseBehandler.DpBehandling.Arbeidssøkerperiode -> {
                 if (behandlingsresultat.førteTil == "Stans") {
-//                    startUtsending(packet, behandlingsresultat)
-                    loggUventetAutomatisVedtak(behandlingsresultat)
+                    startUtsending(packet, behandlingsresultat)
                 }
             }
 
             HendelseBehandler.DpBehandling.Meldekort -> {
                 when (behandlingsresultat.førteTil) {
                     "Stans" -> {
-//                        startUtsending(packet, behandlingsresultat)
-                        loggUventetAutomatisVedtak(behandlingsresultat)
+                        startUtsending(packet, behandlingsresultat)
                     }
 
                     "Endring" -> {
                         if (behandlingsresultat.satsForBarnetilleggEndret) {
-//                            startUtsending(packet, behandlingsresultat)
-                            loggUventetAutomatisVedtak(behandlingsresultat)
+                            startUtsending(packet, behandlingsresultat)
                         }
                     }
                 }
