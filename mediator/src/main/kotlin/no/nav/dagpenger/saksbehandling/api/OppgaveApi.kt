@@ -49,18 +49,18 @@ import no.nav.dagpenger.saksbehandling.api.models.PersonIdDTO
 import no.nav.dagpenger.saksbehandling.api.models.PersonIdentDTO
 import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO
 import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.ANNET
+import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.AVVIK_I_HJEMMEL_RIKTIG_UTFALL
+import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.FASTSATT_VANLIG_ARBEIDSTID
 import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.FEIL_BRUK_AV_FAGSYSTEM
-import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.FEIL_ELLER_MANGELFULL_HJEMMEL_RIKTIG_UTFALL
-import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.FEIL_FASTSATT_VANLIG_ARBEIDSTID
-import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.FEIL_PRØVINGSDATO
 import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.FEIL_UTFALL
 import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.IKKE_OPPRETTHOLDT_MELDEPLIKT
 import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.IKKE_REGISTRERT_SOM_ARBEIDSSØKER
-import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.MANGELFULL_VURDERING_AV_SANKSJON
-import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.MANGEL_ELLER_FEIL_I_TEKST
+import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.LOVVALGSVURDERING
+import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.MANGEL_ELLER_UKORREKT_TEKST
 import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.MANGLENDE_BEGRUNNET_AVKLARING
-import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.MANGLENDE_ELLER_FEIL_LOVVALGSVURDERING
-import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.MANGLENDE_ELLER_FEIL_VURDERING_AV_MELDEKORT
+import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.PRØVINGSDATO
+import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.SANKSJONSVURDERING
+import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingAarsakDTO.VURDERING_AV_REGISTRERTE_MELDEKORT
 import no.nav.dagpenger.saksbehandling.api.models.ReturnerTilSaksbehandlingDTO
 import no.nav.dagpenger.saksbehandling.api.models.TildeltOppgaveDTO
 import no.nav.dagpenger.saksbehandling.api.models.UtsettOppgaveAarsakDTO
@@ -535,19 +535,19 @@ private fun ApplicationCall.settOppgaveAnsvarHendelse(saksbehandler: Saksbehandl
 
 private fun ReturnerTilSaksbehandlingAarsakDTO.tilReturnerTilSaksbehandlingÅrsak(): ReturnerTilSaksbehandlingÅrsak =
     when (this) {
-        FEIL_UTFALL -> ReturnerTilSaksbehandlingÅrsak.FEIL_UTFALL
-        FEIL_BRUK_AV_FAGSYSTEM -> ReturnerTilSaksbehandlingÅrsak.FEIL_BRUK_AV_FAGSYSTEM
-        ANNET -> ReturnerTilSaksbehandlingÅrsak.ANNET
-        FEIL_PRØVINGSDATO -> ReturnerTilSaksbehandlingÅrsak.FEIL_PRØVINGSDATO
-        FEIL_FASTSATT_VANLIG_ARBEIDSTID -> ReturnerTilSaksbehandlingÅrsak.FEIL_FASTSATT_VANLIG_ARBEIDSTID
-        MANGELFULL_VURDERING_AV_SANKSJON -> ReturnerTilSaksbehandlingÅrsak.MANGELFULL_VURDERING_AV_SANKSJON
+        PRØVINGSDATO -> ReturnerTilSaksbehandlingÅrsak.PRØVINGSDATO
+        FASTSATT_VANLIG_ARBEIDSTID -> ReturnerTilSaksbehandlingÅrsak.FASTSATT_VANLIG_ARBEIDSTID
+        SANKSJONSVURDERING -> ReturnerTilSaksbehandlingÅrsak.SANKSJONSVURDERING
         IKKE_REGISTRERT_SOM_ARBEIDSSØKER -> ReturnerTilSaksbehandlingÅrsak.IKKE_REGISTRERT_SOM_ARBEIDSSØKER
         IKKE_OPPRETTHOLDT_MELDEPLIKT -> ReturnerTilSaksbehandlingÅrsak.IKKE_OPPRETTHOLDT_MELDEPLIKT
-        MANGLENDE_ELLER_FEIL_LOVVALGSVURDERING -> ReturnerTilSaksbehandlingÅrsak.MANGEL_FEIL_LOVVALGSVURDERING
-        MANGLENDE_ELLER_FEIL_VURDERING_AV_MELDEKORT -> ReturnerTilSaksbehandlingÅrsak.MANGEL_FEIL_VURDERING_AV_MELDEKORT
+        LOVVALGSVURDERING -> ReturnerTilSaksbehandlingÅrsak.LOVVALGSVURDERING
+        VURDERING_AV_REGISTRERTE_MELDEKORT -> ReturnerTilSaksbehandlingÅrsak.VURDERING_AV_REGISTRERTE_MELDEKORT
+        FEIL_BRUK_AV_FAGSYSTEM -> ReturnerTilSaksbehandlingÅrsak.FEIL_BRUK_AV_FAGSYSTEM
         MANGLENDE_BEGRUNNET_AVKLARING -> ReturnerTilSaksbehandlingÅrsak.MANGLENDE_BEGRUNNET_AVKLARING
-        MANGEL_ELLER_FEIL_I_TEKST -> ReturnerTilSaksbehandlingÅrsak.MANGEL_FEIL_I_TEKST
-        FEIL_ELLER_MANGELFULL_HJEMMEL_RIKTIG_UTFALL -> ReturnerTilSaksbehandlingÅrsak.MANGEL_FEIL_HJEMMEL_RIKTIG_UTFALL
+        MANGEL_ELLER_UKORREKT_TEKST -> ReturnerTilSaksbehandlingÅrsak.MANGEL_ELLER_UKORREKT_TEKST
+        FEIL_UTFALL -> ReturnerTilSaksbehandlingÅrsak.FEIL_UTFALL
+        AVVIK_I_HJEMMEL_RIKTIG_UTFALL -> ReturnerTilSaksbehandlingÅrsak.AVVIK_I_HJEMMEL_RIKTIG_UTFALL
+        ANNET -> ReturnerTilSaksbehandlingÅrsak.ANNET
     }
 
 class InternDataException(

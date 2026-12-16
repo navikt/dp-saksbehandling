@@ -187,18 +187,18 @@ class OppgaveDTOMapperTest {
                           "ANNET"
                         ],
                         "returnerTilSaksbehandlingAarsaker": [
-                          "FEIL_PRØVINGSDATO",
-                          "FEIL_FASTSATT_VANLIG_ARBEIDSTID",
-                          "MANGELFULL_VURDERING_AV_SANKSJON",
+                          "PRØVINGSDATO",
+                          "FASTSATT_VANLIG_ARBEIDSTID",
+                          "SANKSJONSVURDERING",
                           "IKKE_REGISTRERT_SOM_ARBEIDSSØKER",
                           "IKKE_OPPRETTHOLDT_MELDEPLIKT",
-                          "MANGLENDE_ELLER_FEIL_LOVVALGSVURDERING",
-                          "MANGLENDE_ELLER_FEIL_VURDERING_AV_MELDEKORT",
+                          "LOVVALGSVURDERING",
+                          "VURDERING_AV_REGISTRERTE_MELDEKORT",
                           "FEIL_BRUK_AV_FAGSYSTEM",
                           "MANGLENDE_BEGRUNNET_AVKLARING",
-                          "MANGEL_ELLER_FEIL_I_TEKST",
+                          "MANGEL_ELLER_UKORREKT_TEKST",
                           "FEIL_UTFALL",
-                          "FEIL_ELLER_MANGELFULL_HJEMMEL_RIKTIG_UTFALL",
+                          "AVVIK_I_HJEMMEL_RIKTIG_UTFALL",
                           "ANNET"
                         ],
                         "kvalitetskontrollAarsaker": []
@@ -586,18 +586,18 @@ class OppgaveDTOMapperTest {
                           "ANNET"
                         ],
                         "returnerTilSaksbehandlingAarsaker": [
-                          "FEIL_PRØVINGSDATO",
-                          "FEIL_FASTSATT_VANLIG_ARBEIDSTID",
-                          "MANGELFULL_VURDERING_AV_SANKSJON",
+                          "PRØVINGSDATO",
+                          "FASTSATT_VANLIG_ARBEIDSTID",
+                          "SANKSJONSVURDERING",
                           "IKKE_REGISTRERT_SOM_ARBEIDSSØKER",
                           "IKKE_OPPRETTHOLDT_MELDEPLIKT",
-                          "MANGLENDE_ELLER_FEIL_LOVVALGSVURDERING",
-                          "MANGLENDE_ELLER_FEIL_VURDERING_AV_MELDEKORT",
+                          "LOVVALGSVURDERING",
+                          "VURDERING_AV_REGISTRERTE_MELDEKORT",
                           "FEIL_BRUK_AV_FAGSYSTEM",
                           "MANGLENDE_BEGRUNNET_AVKLARING",
-                          "MANGEL_ELLER_FEIL_I_TEKST",
+                          "MANGEL_ELLER_UKORREKT_TEKST",
                           "FEIL_UTFALL",
-                          "FEIL_ELLER_MANGELFULL_HJEMMEL_RIKTIG_UTFALL",
+                          "AVVIK_I_HJEMMEL_RIKTIG_UTFALL",
                           "ANNET"
                         ],
                         "kvalitetskontrollAarsaker": []
