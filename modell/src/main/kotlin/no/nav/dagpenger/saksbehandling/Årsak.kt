@@ -1,10 +1,24 @@
 package no.nav.dagpenger.saksbehandling
 
 enum class ReturnerTilSaksbehandlingÅrsak {
-    FEIL_UTFALL,
-    FEIL_HJEMMEL,
-    HAR_MANGLER,
+    PRØVINGSDATO,
+    FASTSATT_VANLIG_ARBEIDSTID,
+    SANKSJONSVURDERING,
+    IKKE_REGISTRERT_SOM_ARBEIDSSØKER,
+    IKKE_OPPRETTHOLDT_MELDEPLIKT,
+    LOVVALGSVURDERING,
+    VURDERING_AV_REGISTRERTE_MELDEKORT,
     FEIL_BRUK_AV_FAGSYSTEM,
+    MANGLENDE_BEGRUNNET_AVKLARING,
+    MANGEL_ELLER_UKORREKT_TEKST,
+    FEIL_UTFALL,
+    AVVIK_I_HJEMMEL_RIKTIG_UTFALL,
+
+    // FEIL_HJEMMEL er deprecated, men må eksistere for historiske data
+    FEIL_HJEMMEL,
+
+    // HAR_MANGLER er deprecated, men må eksistere for historiske data
+    HAR_MANGLER,
     ANNET,
 }
 

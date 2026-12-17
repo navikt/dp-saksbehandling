@@ -16,6 +16,7 @@ import no.nav.dagpenger.saksbehandling.klage.KlageBehandling.KlageTilstand.Type.
 import no.nav.dagpenger.saksbehandling.klage.KlageBehandling.KlageTilstand.Type.BEHANDLES
 import no.nav.dagpenger.saksbehandling.klage.KlageBehandling.KlageTilstand.Type.FERDIGSTILT
 import no.nav.dagpenger.saksbehandling.klage.KlageBehandling.KlageTilstand.Type.OVERSEND_KLAGEINSTANS
+import no.nav.dagpenger.saksbehandling.klage.OpplysningBygger.V2
 import no.nav.dagpenger.saksbehandling.klage.OpplysningBygger.lagOpplysninger
 import no.nav.dagpenger.saksbehandling.klage.OpplysningType.UTFALL
 import no.nav.dagpenger.saksbehandling.klage.UtfallType.Companion.toUtfallType
@@ -28,7 +29,7 @@ private val logger = KotlinLogging.logger {}
 data class KlageBehandling private constructor(
     val behandlingId: UUID = UUIDv7.ny(),
     val opprettet: LocalDateTime,
-    private val opplysninger: Set<Opplysning> = lagOpplysninger(OpplysningType.entries.toSet()),
+    private val opplysninger: Set<Opplysning>,
     private var tilstand: KlageTilstand = Behandles,
     private val journalpostId: String? = null,
     private var behandlendeEnhet: String? = null,
@@ -55,7 +56,7 @@ data class KlageBehandling private constructor(
         opprettet = opprettet,
         opplysninger =
             lagOpplysninger(
-                opplysninger = OpplysningType.entries.toSet(),
+                opplysninger = V2,
                 behandlingIderSomKanPåklages = behandlingIderSomKanPåklages,
             ),
     )
@@ -68,7 +69,7 @@ data class KlageBehandling private constructor(
         fun rehydrer(
             behandlingId: UUID,
             opprettet: LocalDateTime,
-            opplysninger: Set<Opplysning> = lagOpplysninger(OpplysningType.entries.toSet()),
+            opplysninger: Set<Opplysning> = lagOpplysninger(V2),
             tilstand: KlageTilstand,
             journalpostId: String?,
             behandlendeEnhet: String?,
@@ -107,12 +108,6 @@ data class KlageBehandling private constructor(
     fun behandlendeEnhet(): String? = behandlendeEnhet
 
     fun klageinstansVedtak(): KlageinstansVedtak? = klageinstansVedtak
-
-    fun kommentarTilKlageInstans(): String? =
-        opplysninger
-            .singleOrNull { it.type == OpplysningType.INTERN_MELDING }
-            ?.verdi()
-            ?.let { (it as? Verdi.TekstVerdi)?.value }
 
     fun utfall(): UtfallType? =
         opplysninger

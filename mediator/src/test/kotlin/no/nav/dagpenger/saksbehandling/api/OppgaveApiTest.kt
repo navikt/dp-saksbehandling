@@ -651,7 +651,7 @@ class OppgaveApiTest {
         val returnerTilSaksbehandlingHendelse =
             ReturnerTilSaksbehandlingHendelse(
                 oppgaveId = oppgave.oppgaveId,
-                årsak = ReturnerTilSaksbehandlingÅrsak.FEIL_HJEMMEL,
+                årsak = ReturnerTilSaksbehandlingÅrsak.FEIL_BRUK_AV_FAGSYSTEM,
                 utførtAv = TestHelper.beslutter,
             )
         val oppgaveMediatorMock =
@@ -667,7 +667,7 @@ class OppgaveApiTest {
                         //language=JSON
                         """
                         {
-                            "aarsak": "FEIL_HJEMMEL"
+                            "aarsak": "FEIL_BRUK_AV_FAGSYSTEM"
                         }
                         """.trimIndent(),
                     )

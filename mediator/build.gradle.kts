@@ -39,10 +39,10 @@ dependencies {
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.client.logging.jvm)
     implementation("de.slub-dresden:urnlib:4.0.0")
-    implementation("dev.hsbrysk:caffeine-coroutines:2.0.5")
+    implementation("dev.hsbrysk:caffeine-coroutines:2.0.6")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-slf4j")
 
-    implementation("io.opentelemetry:opentelemetry-api:1.68.0")
+    implementation("io.opentelemetry:opentelemetry-api:1.69.0")
     implementation("io.opentelemetry.instrumentation:opentelemetry-instrumentation-annotations:2.34.0")
 
     api("com.fasterxml.uuid:java-uuid-generator:5.2.0")

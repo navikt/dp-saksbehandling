@@ -5,6 +5,7 @@ import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageContext
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.MessageMetadata
 import com.github.navikt.tbd_libs.rapids_and_rivers_api.RapidsConnection
 import io.github.oshai.kotlinlogging.KotlinLogging
+import io.github.oshai.kotlinlogging.withLoggingContext
 import io.micrometer.core.instrument.MeterRegistry
 import no.nav.dagpenger.saksbehandling.HendelseBehandler
 import no.nav.dagpenger.saksbehandling.UtsendingSak
@@ -56,16 +57,22 @@ internal class BehandlingsresultatMottakForAutomatiskVedtakUtsending(
 
             HendelseBehandler.DpBehandling.Arbeidssøkerperiode -> {
                 if (behandlingsresultat.førteTil == "Stans") {
-                    startUtsending(packet, behandlingsresultat)
+//                    startUtsending(packet, behandlingsresultat)
+                    loggUventetAutomatisVedtak(behandlingsresultat)
                 }
             }
 
             HendelseBehandler.DpBehandling.Meldekort -> {
                 when (behandlingsresultat.førteTil) {
-                    "Stans" -> startUtsending(packet, behandlingsresultat)
+                    "Stans" -> {
+//                        startUtsending(packet, behandlingsresultat)
+                        loggUventetAutomatisVedtak(behandlingsresultat)
+                    }
+
                     "Endring" -> {
                         if (behandlingsresultat.satsForBarnetilleggEndret) {
-                            startUtsending(packet, behandlingsresultat)
+//                            startUtsending(packet, behandlingsresultat)
+                            loggUventetAutomatisVedtak(behandlingsresultat)
                         }
                     }
                 }
@@ -74,6 +81,16 @@ internal class BehandlingsresultatMottakForAutomatiskVedtakUtsending(
             else -> {
                 logger.error { "Støtter ikke $hendelseType, men har gått igjennom filter" }
                 throw IllegalStateException("Støtter ikke $hendelseType, men har gått igjennom filter")
+            }
+        }
+    }
+
+    private fun loggUventetAutomatisVedtak(behandlingsresultat: Behandlingsresultat) {
+        withLoggingContext(
+            "behandlingId" to behandlingsresultat.behandlingId.toString(),
+        ) {
+            logger.warn {
+                "Uventet automatisk vedtak for ${behandlingsresultat.behandlingId}  og førteTil: ${behandlingsresultat.førteTil}fra BehandlingsresultatMottakForAutomatiskVedtakUtsending"
             }
         }
     }

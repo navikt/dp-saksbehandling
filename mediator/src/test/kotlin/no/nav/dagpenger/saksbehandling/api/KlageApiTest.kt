@@ -119,6 +119,30 @@ class KlageApiTest {
         }
     }
 
+    @Test
+    fun `Skal kaste feil for ugyldig input`() {
+        val mediator = mockk<KlageMediator>()
+        withKlageApi(mediator) {
+            client
+                .post("klage/opprett-manuelt") {
+                    headers[HttpHeaders.ContentType] = "application/json"
+                    header(HttpHeaders.Authorization, "Bearer $saksbehandlerToken")
+                    //language=json
+                    setBody(
+                        """
+                        {
+                            "journalpostId": "journalpostId",
+                            "opprettet": "$opprettet",
+                            "sakId": "$sakId",
+                            "personIdent": {"ident":  "$ident"}
+                        }""",
+                    )
+                }.let { response ->
+                    response.status shouldBe HttpStatusCode.BadRequest
+                }
+        }
+    }
+
     @ParameterizedTest
     @MethodSource("lesOgSaksbehandlerADGruppeProvider")
     fun `Skal hente klageDTO`(gruppe: String) {
@@ -213,6 +237,7 @@ class KlageApiTest {
             )
         val ident = oppgave.personIdent()
         val sakId = UUIDv7.ny()
+        val journalPostId = "123"
         val mediator =
             mockk<KlageMediator>().also {
                 every {
@@ -222,7 +247,7 @@ class KlageApiTest {
                                 ident = oppgave.personIdent(),
                                 sakId = sakId,
                                 opprettet = opprettet,
-                                journalpostId = "journalpostId",
+                                journalpostId = journalPostId,
                                 utførtAv = TestHelper.saksbehandler,
                             ),
                     )
@@ -238,7 +263,7 @@ class KlageApiTest {
                     setBody(
                         """
                         {
-                            "journalpostId": "journalpostId",
+                            "journalpostId": "$journalPostId",
                             "opprettet": "$opprettet",
                             "sakId": "$sakId",
                             "personIdent": {"ident":  "$ident"}
@@ -269,7 +294,7 @@ class KlageApiTest {
                         ident = ident,
                         sakId = sakId,
                         opprettet = opprettet,
-                        journalpostId = "journalpostId",
+                        journalpostId = journalPostId,
                         utførtAv = TestHelper.saksbehandler,
                     ),
             )

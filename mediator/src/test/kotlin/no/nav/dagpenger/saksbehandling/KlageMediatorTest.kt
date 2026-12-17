@@ -56,7 +56,6 @@ import no.nav.dagpenger.saksbehandling.klage.OpplysningType.FULLMEKTIG_POSTNR
 import no.nav.dagpenger.saksbehandling.klage.OpplysningType.FULLMEKTIG_POSTSTED
 import no.nav.dagpenger.saksbehandling.klage.OpplysningType.HJEMLER
 import no.nav.dagpenger.saksbehandling.klage.OpplysningType.HVEM_KLAGER
-import no.nav.dagpenger.saksbehandling.klage.OpplysningType.INTERN_MELDING
 import no.nav.dagpenger.saksbehandling.klage.OpplysningType.KLAGEFRIST
 import no.nav.dagpenger.saksbehandling.klage.OpplysningType.KLAGEFRIST_OPPFYLT
 import no.nav.dagpenger.saksbehandling.klage.OpplysningType.KLAGEN_GJELDER_VEDTAK
@@ -1297,17 +1296,6 @@ class KlageMediatorTest {
                     "§ 4-5 Krav til å være registrert som arbeidssøker for å være reell arbeidssøker",
                     "§ 4-2 Krav til opphold i Norge",
                 ),
-        )
-        oppdaterOpplysning(
-            opplysningId =
-                this
-                    .hentKlageBehandling(
-                        behandlingId = behandlingId,
-                        saksbehandler = saksbehandler,
-                    ).synligeOpplysninger()
-                    .single { it.type == INTERN_MELDING }
-                    .opplysningId,
-            svar = Verdi.TekstVerdi("nice"),
         )
         oppdaterOpplysning(
             opplysningId =

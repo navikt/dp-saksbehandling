@@ -27,6 +27,9 @@ import no.nav.dagpenger.saksbehandling.klage.OpplysningType.VURDERING_AV_KLAGEN
 import java.util.UUID
 
 object OpplysningBygger {
+    val V1 = OpplysningType.entries.toSet()
+    val V2 = V1 - INTERN_MELDING
+
     val klagenGjelderOpplysningTyper =
         setOf(
             KLAGEN_GJELDER,

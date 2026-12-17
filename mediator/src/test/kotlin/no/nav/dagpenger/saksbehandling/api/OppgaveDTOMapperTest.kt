@@ -17,7 +17,6 @@ import no.nav.dagpenger.saksbehandling.Oppgave.UnderBehandling
 import no.nav.dagpenger.saksbehandling.Sak
 import no.nav.dagpenger.saksbehandling.SakHistorikk
 import no.nav.dagpenger.saksbehandling.TestHelper
-import no.nav.dagpenger.saksbehandling.TestHelper.personIdent
 import no.nav.dagpenger.saksbehandling.UUIDv7
 import no.nav.dagpenger.saksbehandling.api.models.AdressebeskyttelseGraderingDTO
 import no.nav.dagpenger.saksbehandling.api.models.BehandlerDTO
@@ -61,7 +60,7 @@ class OppgaveDTOMapperTest {
         )
     private val pdlKlient =
         mockk<PDLKlient>().also {
-            coEvery { it.person(personIdent) } returns Result.success(TestHelper.pdlPerson)
+            coEvery { it.person(TestHelper.personIdent) } returns Result.success(TestHelper.pdlPerson)
             coEvery { it.person(nødbremsetPerson.ident) } returns Result.success(nødbremsetPdlPerson)
         }
     private val relevanteJournalpostIdOppslag =
@@ -188,10 +187,18 @@ class OppgaveDTOMapperTest {
                           "ANNET"
                         ],
                         "returnerTilSaksbehandlingAarsaker": [
-                          "FEIL_UTFALL",
-                          "FEIL_HJEMMEL",
-                          "HAR_MANGLER",
+                          "PRØVINGSDATO",
+                          "FASTSATT_VANLIG_ARBEIDSTID",
+                          "SANKSJONSVURDERING",
+                          "IKKE_REGISTRERT_SOM_ARBEIDSSØKER",
+                          "IKKE_OPPRETTHOLDT_MELDEPLIKT",
+                          "LOVVALGSVURDERING",
+                          "VURDERING_AV_REGISTRERTE_MELDEKORT",
                           "FEIL_BRUK_AV_FAGSYSTEM",
+                          "MANGLENDE_BEGRUNNET_AVKLARING",
+                          "MANGEL_ELLER_UKORREKT_TEKST",
+                          "FEIL_UTFALL",
+                          "AVVIK_I_HJEMMEL_RIKTIG_UTFALL",
                           "ANNET"
                         ],
                         "kvalitetskontrollAarsaker": []
@@ -280,14 +287,7 @@ class OppgaveDTOMapperTest {
                                 LeggTilbakeAarsakDTO.KONTROLL_AV_KLAGE,
                                 LeggTilbakeAarsakDTO.ANNET,
                             ),
-                        returnerTilSaksbehandlingAarsaker =
-                            listOf(
-                                ReturnerTilSaksbehandlingAarsakDTO.FEIL_UTFALL,
-                                ReturnerTilSaksbehandlingAarsakDTO.FEIL_HJEMMEL,
-                                ReturnerTilSaksbehandlingAarsakDTO.HAR_MANGLER,
-                                ReturnerTilSaksbehandlingAarsakDTO.FEIL_BRUK_AV_FAGSYSTEM,
-                                ReturnerTilSaksbehandlingAarsakDTO.ANNET,
-                            ),
+                        returnerTilSaksbehandlingAarsaker = ReturnerTilSaksbehandlingAarsakDTO.entries,
                         kvalitetskontrollAarsaker = emptyList(),
                     ),
             )
@@ -586,10 +586,18 @@ class OppgaveDTOMapperTest {
                           "ANNET"
                         ],
                         "returnerTilSaksbehandlingAarsaker": [
-                          "FEIL_UTFALL",
-                          "FEIL_HJEMMEL",
-                          "HAR_MANGLER",
+                          "PRØVINGSDATO",
+                          "FASTSATT_VANLIG_ARBEIDSTID",
+                          "SANKSJONSVURDERING",
+                          "IKKE_REGISTRERT_SOM_ARBEIDSSØKER",
+                          "IKKE_OPPRETTHOLDT_MELDEPLIKT",
+                          "LOVVALGSVURDERING",
+                          "VURDERING_AV_REGISTRERTE_MELDEKORT",
                           "FEIL_BRUK_AV_FAGSYSTEM",
+                          "MANGLENDE_BEGRUNNET_AVKLARING",
+                          "MANGEL_ELLER_UKORREKT_TEKST",
+                          "FEIL_UTFALL",
+                          "AVVIK_I_HJEMMEL_RIKTIG_UTFALL",
                           "ANNET"
                         ],
                         "kvalitetskontrollAarsaker": []

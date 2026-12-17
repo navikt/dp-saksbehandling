@@ -48,7 +48,7 @@ class BehovbyggerKlageinstans(
                         hendelse,
                         klageBehandling,
                         finnJournalpostIdForBehandling,
-                    ) + kommentar(klageBehandling) + fullmektigData(klageBehandling),
+                    ) + fullmektigData(klageBehandling),
             ).toJson()
 
     private fun fullmektigData(klageBehandling: KlageBehandling): Map<String, Any> {
@@ -113,11 +113,4 @@ class BehovbyggerKlageinstans(
                     }
                 },
         )
-
-    private fun kommentar(klageBehandling: KlageBehandling): Map<String, String> =
-        buildMap {
-            klageBehandling.kommentarTilKlageInstans()?.let {
-                this["kommentar"] = it
-            }
-        }
 }
