@@ -12,6 +12,7 @@ import io.ktor.http.HttpHeaders
 import io.prometheus.metrics.model.registry.PrometheusRegistry
 import no.nav.dagpenger.saksbehandling.serder.objectMapper
 import no.nav.dagpenger.saksbehandling.skjerming.createHttpClient
+import java.time.LocalDateTime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -40,7 +41,7 @@ class SafKlient(
     suspend fun hentJournalpost(
         journalpostId: String,
         saksbehandlerToken: String,
-    ): String =
+    ): SafJournalpost =
         httpClient
             .post(url) {
                 header(HttpHeaders.Authorization, "Bearer ${tokenProvider(saksbehandlerToken)}")
@@ -49,7 +50,9 @@ class SafKlient(
                 setBody(JournalpostQuery(journalpostId))
             }.bodyAsText()
             .let { body -> SafRespons.fromJson(body) }
-            .data.journalpost
+            .data
+            ?.journalpost
+            ?: throw SafException("Fant ikke journalpost $journalpostId")
 
     private data class JournalpostQuery(
         val variables: Map<String, String>,
@@ -82,9 +85,9 @@ class SafKlient(
             """.trimIndent()
     }
 
-    private class SafRespons private constructor(
-        val data: Data,
-        val errors: List<SafFeil>,
+    private data class SafRespons(
+        val data: Data? = null,
+        val errors: List<SafFeil> = emptyList(),
     ) {
         companion object {
             fun fromJson(json: String): SafRespons {
@@ -103,18 +106,63 @@ class SafKlient(
         }
 
         data class Data(
-            val journalpost: String,
+            val journalpost: SafJournalpost? = null,
         )
 
         data class SafFeil(
-            val message: String,
-            val extensions: Extensions,
+            val message: String? = null,
+            val extensions: Extensions? = null,
         ) {
             data class Extensions(
-                val code: String,
+                val code: String? = null,
             )
         }
     }
+}
+
+data class SafJournalpost(
+    val journalpostId: String,
+    val journalposttype: String? = null,
+    val tema: String? = null,
+    val relevanteDatoer: List<RelevantDato> = emptyList(),
+    val bruker: Bruker? = null,
+    val dokumenter: List<Dokument> = emptyList(),
+) {
+    fun tilJournalpost(): Journalpost =
+        Journalpost(
+            journalpostId = journalpostId,
+            tema = påkrevd(tema, "tema"),
+            journalposttype = påkrevd(journalposttype, "journalposttype"),
+            ident = påkrevd(bruker?.id, "bruker"),
+            mottattTidspunkt =
+                påkrevd(
+                    relevanteDatoer.firstOrNull { it.datotype == "DATO_REGISTRERT" }?.let { LocalDateTime.parse(it.dato) },
+                    "DATO_REGISTRERT",
+                ),
+            skjemaKode = påkrevd(dokumenter.firstOrNull()?.brevkode, "skjemakode"),
+        )
+
+    private fun <T> påkrevd(
+        verdi: T?,
+        felt: String,
+    ): T = verdi ?: throw UlovligJournalpost("Journalpost $journalpostId mangler $felt")
+
+    data class RelevantDato(
+        val dato: String,
+        val datotype: String,
+    )
+
+    data class Bruker(
+        val id: String?,
+        val type: String?,
+    ) {
+        override fun toString(): String = "Bruker(type=$type, id=<REDACTED>)"
+    }
+
+    data class Dokument(
+        val dokumentInfoId: String,
+        val brevkode: String?,
+    )
 }
 
 class SafException(

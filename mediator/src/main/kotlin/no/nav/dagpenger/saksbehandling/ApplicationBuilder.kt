@@ -38,7 +38,7 @@ import no.nav.dagpenger.saksbehandling.job.Job.Companion.Minutt
 import no.nav.dagpenger.saksbehandling.job.Job.Companion.Sekund
 import no.nav.dagpenger.saksbehandling.job.Job.Companion.getNextOccurrence
 import no.nav.dagpenger.saksbehandling.job.Job.Companion.now
-import no.nav.dagpenger.saksbehandling.journalpost.JournalpostOppslagImpl
+import no.nav.dagpenger.saksbehandling.journalpost.JournalpostOppslag
 import no.nav.dagpenger.saksbehandling.journalpost.SafKlient
 import no.nav.dagpenger.saksbehandling.journalpostid.MottakHttpKlient
 import no.nav.dagpenger.saksbehandling.klage.KlageAlarmJob
@@ -250,7 +250,7 @@ internal class ApplicationBuilder(
                             ),
                         transaksjoner = Transaksjoner(databaseSession),
                         journalpostOppslag =
-                            JournalpostOppslagImpl(
+                            JournalpostOppslag(
                                 safKlient =
                                     SafKlient(
                                         url = Configuration.safUrl,
