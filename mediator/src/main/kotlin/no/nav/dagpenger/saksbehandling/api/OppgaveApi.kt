@@ -2,10 +2,15 @@ package no.nav.dagpenger.saksbehandling.api
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.oshai.kotlinlogging.withLoggingContext
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.serialization.ContentConvertException
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.plugins.BadRequestException
+import io.ktor.server.plugins.ContentTransformationException
 import io.ktor.server.request.path
 import io.ktor.server.request.receive
+import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
@@ -13,6 +18,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
+import no.nav.dagpenger.saksbehandling.Arbeidsnotatversjon
 import no.nav.dagpenger.saksbehandling.Emneknagg.AvbrytBehandling
 import no.nav.dagpenger.saksbehandling.Emneknagg.PåVent
 import no.nav.dagpenger.saksbehandling.FjernOppgaveAnsvarÅrsak
@@ -28,6 +34,9 @@ import no.nav.dagpenger.saksbehandling.ReturnerTilSaksbehandlingÅrsak
 import no.nav.dagpenger.saksbehandling.Saksbehandler
 import no.nav.dagpenger.saksbehandling.api.auth.authenticateSaksbehandler
 import no.nav.dagpenger.saksbehandling.api.auth.authenticateSaksbehandlerEllerLes
+import no.nav.dagpenger.saksbehandling.api.models.ArbeidsnotatDTO
+import no.nav.dagpenger.saksbehandling.api.models.ArbeidsnotatRequestDTO
+import no.nav.dagpenger.saksbehandling.api.models.ArbeidsnotatversjonDTO
 import no.nav.dagpenger.saksbehandling.api.models.AvbrytOppgaveAarsakDTO
 import no.nav.dagpenger.saksbehandling.api.models.AvbrytOppgaveDTO
 import no.nav.dagpenger.saksbehandling.api.models.HttpProblemDTO
@@ -147,14 +156,28 @@ internal fun Route.oppgaveApi(
                 val saksbehandler = applicationCallParser.saksbehandler(call)
                 val oppgaveId = call.finnUUID("oppgaveId")
                 withLoggingContext("oppgaveId" to oppgaveId.toString()) {
-                    val oppgave = oppgaveMediator.hentOppgave(oppgaveId, saksbehandler)
+                    val (oppgave, arbeidsnotat) = oppgaveMediator.hentOppgaveMedArbeidsnotat(oppgaveId, saksbehandler)
                     auditlogg.les(
                         melding = "Så på oppgave med id $oppgaveId",
                         ident = oppgave.personIdent(),
                         saksbehandler = saksbehandler.navIdent,
                     )
                     val oppgaveDTO = oppgaveDTOMapper.lagOppgaveDTO(oppgave)
-                    call.respond(HttpStatusCode.OK, oppgaveDTO)
+                    if (arbeidsnotat != null) {
+                        call.response.header(HttpHeaders.CacheControl, "no-store")
+                        call.respond(
+                            HttpStatusCode.OK,
+                            oppgaveDTO.copy(
+                                arbeidsnotat =
+                                    ArbeidsnotatDTO(
+                                        kanRedigeres = arbeidsnotat.kanRedigeres,
+                                        gjeldendeVersjon = arbeidsnotat.gjeldendeVersjon?.tilDTO(),
+                                    ),
+                            ),
+                        )
+                    } else {
+                        call.respond(HttpStatusCode.OK, oppgaveDTO)
+                    }
                 }
             }
         }
@@ -204,6 +227,20 @@ internal fun Route.oppgaveApi(
                 }
             }
             route("{oppgaveId}") {
+                put("arbeidsnotat") {
+                    val oppgaveId = call.finnUUID("oppgaveId")
+                    val saksbehandler = applicationCallParser.saksbehandler(call)
+                    val request = call.mottaArbeidsnotat()
+                    val versjon =
+                        oppgaveMediator.lagreArbeidsnotat(
+                            oppgaveId,
+                            saksbehandler,
+                            request.forventetVersjon,
+                            request.tekst,
+                        )
+                    call.response.header(HttpHeaders.CacheControl, "no-store")
+                    call.respond(versjon.tilDTO())
+                }
                 put("kontrollert-brev") {
                     val oppgaveId = call.finnUUID("oppgaveId")
                     withLoggingContext("oppgaveId" to oppgaveId.toString()) {
@@ -558,3 +595,22 @@ internal fun ApplicationCall.finnUUID(pathParam: String): UUID =
     parameters[pathParam]?.let {
         UUID.fromString(it)
     } ?: throw IllegalArgumentException("Kunne ikke finne $pathParam i path")
+
+private suspend fun ApplicationCall.mottaArbeidsnotat(): ArbeidsnotatRequestDTO =
+    try {
+        receive<ArbeidsnotatRequestDTO>()
+    } catch (_: ContentConvertException) {
+        throw IllegalArgumentException("Ugyldig forespørsel for arbeidsnotatet")
+    } catch (_: ContentTransformationException) {
+        throw IllegalArgumentException("Ugyldig forespørsel for arbeidsnotatet")
+    } catch (_: BadRequestException) {
+        throw IllegalArgumentException("Ugyldig forespørsel for arbeidsnotatet")
+    }
+
+private fun Arbeidsnotatversjon.tilDTO() =
+    ArbeidsnotatversjonDTO(
+        versjon = versjon,
+        tekst = tekst,
+        opprettetAv = opprettetAv,
+        opprettet = opprettet,
+    )

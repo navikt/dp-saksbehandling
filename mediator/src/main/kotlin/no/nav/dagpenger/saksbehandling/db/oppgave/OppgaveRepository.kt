@@ -1,5 +1,6 @@
 package no.nav.dagpenger.saksbehandling.db.oppgave
 
+import no.nav.dagpenger.saksbehandling.Arbeidsnotatversjon
 import no.nav.dagpenger.saksbehandling.Notat
 import no.nav.dagpenger.saksbehandling.Oppgave
 import no.nav.dagpenger.saksbehandling.db.Transaksjonskontekst
@@ -48,6 +49,16 @@ interface OppgaveRepository {
     fun lagreNotatFor(oppgave: Oppgave): LocalDateTime
 
     fun slettNotatFor(oppgave: Oppgave)
+
+    fun hentGjeldendeArbeidsnotatversjon(oppgaveId: UUID): Arbeidsnotatversjon?
+
+    fun leggTilArbeidsnotatversjon(
+        oppgaveId: UUID,
+        forventetVersjon: Int,
+        tekst: String,
+        opprettetAv: String,
+        ctx: Transaksjonskontekst.Aktiv,
+    ): Arbeidsnotatversjon?
 
     fun finnOppgaverPåVentMedUtgåttFrist(frist: LocalDate): List<UUID>
 

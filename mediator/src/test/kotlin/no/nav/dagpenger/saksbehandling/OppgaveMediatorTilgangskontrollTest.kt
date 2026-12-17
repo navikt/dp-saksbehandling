@@ -2,8 +2,10 @@ package no.nav.dagpenger.saksbehandling
 
 import io.kotest.assertions.throwables.shouldNotThrow
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import no.nav.dagpenger.saksbehandling.AdressebeskyttelseGradering.FORTROLIG
 import no.nav.dagpenger.saksbehandling.AdressebeskyttelseGradering.STRENGT_FORTROLIG
 import no.nav.dagpenger.saksbehandling.AdressebeskyttelseGradering.STRENGT_FORTROLIG_UTLAND
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import java.time.LocalDateTime
 import java.util.stream.Stream
 
 class OppgaveMediatorTilgangskontrollTest {
@@ -82,6 +85,41 @@ class OppgaveMediatorTilgangskontrollTest {
         } else {
             shouldThrow<ManglendeTilgang> { oppgaveMediator.hentOppgave(oppgave.oppgaveId, saksbehandler) }
         }
+    }
+
+    @Test
+    fun `Bare saksbehandlere får arbeidsnotatet og oppgaven hentes én gang per oppslag`() {
+        val oppgave = TestHelper.lagOppgave(person = TestHelper.lagPerson(addresseBeskyttelseGradering = FORTROLIG))
+        val oppgaveId = oppgave.oppgaveId
+        val saksbehandler = Saksbehandler("saksbehandler", emptySet(), setOf(SAKSBEHANDLER, FORTROLIG_ADRESSE))
+        val leser = Saksbehandler("leser", emptySet(), setOf(FORTROLIG_ADRESSE))
+        val utenPersontilgang = Saksbehandler("utenPersontilgang", emptySet(), setOf(SAKSBEHANDLER))
+        val versjon = Arbeidsnotatversjon(2, "Siste utkast", "saksbehandler", LocalDateTime.of(2026, 12, 17, 13, 0))
+        val repository =
+            mockk<OppgaveRepository>().also {
+                every { it.hentOppgave(oppgaveId) } returns oppgave
+                every { it.hentGjeldendeArbeidsnotatversjon(oppgaveId) } returns versjon
+            }
+        val mediator =
+            OppgaveMediator(
+                oppgaveRepository = repository,
+                personMediator = mockk(),
+                behandlingKlient = mockk(),
+                utsendingMediator = mockk(),
+                sakMediator = mockk(),
+                utboks = mockk(),
+                transaksjoner = kjørendeTransaksjoner(),
+                dpMeldekortKlient = mockk(),
+            )
+
+        val svar = mediator.hentOppgaveMedArbeidsnotat(oppgaveId, saksbehandler)
+        svar.oppgave shouldBe oppgave
+        svar.arbeidsnotat?.gjeldendeVersjon shouldBe versjon
+        verify(exactly = 1) { repository.hentOppgave(oppgaveId) }
+
+        mediator.hentOppgaveMedArbeidsnotat(oppgaveId, leser).arbeidsnotat shouldBe null
+        shouldThrow<ManglendeTilgang> { mediator.hentOppgaveMedArbeidsnotat(oppgaveId, utenPersontilgang) }
+        verify(exactly = 1) { repository.hentGjeldendeArbeidsnotatversjon(any()) }
     }
 
     @Test
