@@ -35,5 +35,4 @@ enum class Kategori(
     ETTERSENDING("Ettersending"),
     UKJENT_SKJEMA_KODE("Ukjent skjema"),
     UTEN_BRUKER("Uten bruker"),
-    MANUELL("Manuelt opprettet"),
 }

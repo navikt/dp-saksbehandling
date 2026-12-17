@@ -87,8 +87,9 @@ class InnsendingApiTest {
     }
 
     @Test
-    fun `Skal kunne opprette en innsending`() {
+    fun `Skal opprette og auditlogge en manuell innsending`() {
         val testInnsending = TestHelper.lagInnsending(innsendingId)
+        val auditlogg = TestAuditlogg()
         val sakId = UUID.randomUUID()
         val journalPostId = "123"
         val ident = "123"
@@ -118,7 +119,7 @@ class InnsendingApiTest {
                 } returns testInnsending
             }
 
-        withInnsendingApi(innsendingMediator) {
+        withInnsendingApi(innsendingMediator, auditlogg) {
             //language=Json
             client
                 .post("innsending/opprett") {
@@ -139,6 +140,11 @@ class InnsendingApiTest {
                     response.status shouldBe HttpStatusCode.Created
                 }
         }
+        val hendelse = auditlogg.hendelser.single()
+        hendelse.operasjon shouldBe AuditOperasjon.CREATE
+        hendelse.melding shouldBe "Opprettet innsending manuelt med id $innsendingId"
+        hendelse.ident shouldBe testInnsending.person.ident
+        hendelse.saksbehandler shouldBe saksbehandler.navIdent
     }
 
     @ParameterizedTest

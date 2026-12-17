@@ -84,7 +84,7 @@ internal class PDLHttpKlient(
                             "FOLKEREGISTERIDENT",
                             "NPID",
                         ),
-                    historikk = false,
+                    historikk = true,
                     headersMap = headersMap(),
                 ).identer
         }

@@ -1,7 +1,9 @@
 package no.nav.dagpenger.saksbehandling.journalpost
 
-import io.github.oshai.kotlinlogging.withLoggingContext
+import io.github.oshai.kotlinlogging.KotlinLogging
 import no.nav.dagpenger.saksbehandling.pdl.PDLKlient
+
+private val sikkerlogg = KotlinLogging.logger("tjenestekall")
 
 class JournalpostOppslag(
     private val safKlient: SafKlient,
@@ -11,26 +13,23 @@ class JournalpostOppslag(
         journalpostId: String,
         ident: String,
         saksbehandlerToken: String,
-    ): Journalpost =
-        withLoggingContext(
-            "journalpostId" to journalpostId,
-        ) {
-            val journalpost =
-                safKlient
-                    .hentJournalpost(
-                        journalpostId = journalpostId,
-                        saksbehandlerToken = saksbehandlerToken,
-                    ).tilJournalpost()
+    ): Journalpost {
+        val journalpost =
+            safKlient
+                .hentJournalpost(
+                    journalpostId = journalpostId,
+                    saksbehandlerToken = saksbehandlerToken,
+                ).tilJournalpost()
 
-            val identer =
-                pdlKlient.identer(ident).getOrThrow().map {
-                    it.ident
-                }
-
-            if (!journalpost.tilhører(identer)) {
-                throw UlovligJournalpost("Journalpostens ugyldig eier av journalpost. Se sikkerlogg for detaljer.")
-            } else {
-                journalpost
+        val identer =
+            pdlKlient.identer(ident).getOrThrow().map {
+                it.ident
             }
+
+        if (!journalpost.tilhører(identer)) {
+            sikkerlogg.warn { "Avviste manuell innsending fordi journalposten ikke tilhører personen" }
+            throw UlovligJournalpost("Journalposten tilhører ikke personen")
         }
+        return journalpost
+    }
 }

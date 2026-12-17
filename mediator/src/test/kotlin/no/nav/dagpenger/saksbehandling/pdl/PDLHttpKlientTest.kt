@@ -2,9 +2,11 @@ package no.nav.dagpenger.saksbehandling.pdl
 
 import io.kotest.assertions.throwables.shouldNotThrowAny
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondBadRequest
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.headersOf
 import io.prometheus.metrics.model.registry.PrometheusRegistry
 import io.prometheus.metrics.model.snapshots.CounterSnapshot
@@ -21,6 +23,30 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 class PDLHttpKlientTest {
+    @Test
+    fun `Skal hente historiske identer fra PDL`() {
+        val historiskIdent = "historisk-ident"
+        val mockEngine =
+            MockEngine { request ->
+                val body = request.body.toByteArray().toString(Charsets.UTF_8)
+                body shouldContain "historikk: \$arg2"
+                body shouldContain """"arg2":true"""
+                respond(
+                    """{"data":{"hentIdenter":{"identer":[{"ident":"$historiskIdent","historisk":true,"gruppe":"FOLKEREGISTERIDENT"}]}}}""",
+                    headers = headersOf("Content-Type", "application/json"),
+                )
+            }
+
+        defaultHttpClient(collectorRegistry = PrometheusRegistry(), engine = mockEngine).use { httpClient ->
+            runBlocking {
+                PDLHttpKlient("http://localhost:8080", { "token" }, httpClient)
+                    .identer("gjeldende-ident")
+                    .getOrThrow()
+                    .map { it.ident } shouldBe listOf(historiskIdent)
+            }
+        }
+    }
+
     @Test
     fun `Skal hente persondata fra PDL`() {
         val mockEngine =

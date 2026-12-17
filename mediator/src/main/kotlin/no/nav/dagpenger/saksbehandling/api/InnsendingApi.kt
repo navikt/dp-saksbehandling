@@ -42,7 +42,7 @@ fun Route.innsendingApi(
                 val saksbehandler = applicationCallParser.saksbehandler(call)
                 val request = call.receive<OpprettInnsendingRequestDTO>()
                 val saksbehandlerToken = call.request.jwt()
-                val innsendingId =
+                val innsending =
                     mediator
                         .opprettManuelt(
                             journalpostId = request.journalpostId,
@@ -51,13 +51,18 @@ fun Route.innsendingApi(
                             kategori = Kategori.valueOf(request.kategori.name),
                             saksbehandler = saksbehandler,
                             saksbehandlerToken = saksbehandlerToken,
-                        ).innsendingId
+                        )
 
+                auditlogg.opprett(
+                    melding = "Opprettet innsending manuelt med id ${innsending.innsendingId}",
+                    ident = innsending.person.ident,
+                    saksbehandler = saksbehandler.navIdent,
+                )
                 call.respond(
                     status = HttpStatusCode.Created,
                     message =
                         InnsendingOpprettetResponseDTO(
-                            innsendingId = innsendingId,
+                            innsendingId = innsending.innsendingId,
                         ),
                 )
             }
