@@ -59,6 +59,7 @@ class SafKlient(
     ) {
         constructor(journalpostId: String) : this(mapOf("journalpostId" to journalpostId))
 
+        @Suppress("unused")
         val query: String =
             //language=Graphql
             """
