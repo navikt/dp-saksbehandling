@@ -16,8 +16,8 @@ import no.nav.dagpenger.saksbehandling.api.models.BehandlingTypeDTO
 import no.nav.dagpenger.saksbehandling.api.models.BehandlingVariantDTO
 import no.nav.dagpenger.saksbehandling.api.models.FerdigstillInnsendingRequestDTO
 import no.nav.dagpenger.saksbehandling.api.models.InnsendingDTO
-import no.nav.dagpenger.saksbehandling.api.models.InnsendingOpprettetResponseDTO
 import no.nav.dagpenger.saksbehandling.api.models.OpprettInnsendingRequestDTO
+import no.nav.dagpenger.saksbehandling.api.models.OpprettInnsendingResponseDTO
 import no.nav.dagpenger.saksbehandling.api.models.TynnBehandlingDTO
 import no.nav.dagpenger.saksbehandling.api.models.TynnSakDTO
 import no.nav.dagpenger.saksbehandling.audit.Auditlogg
@@ -61,7 +61,7 @@ fun Route.innsendingApi(
                 call.respond(
                     status = HttpStatusCode.Created,
                     message =
-                        InnsendingOpprettetResponseDTO(
+                        OpprettInnsendingResponseDTO(
                             innsendingId = innsending.innsendingId,
                         ),
                 )

@@ -65,16 +65,14 @@ class InnsendingApiTest {
         val innsendingMediator = mockk<InnsendingMediator>()
         withInnsendingApi(innsendingMediator) {
             client.get("innsending/$innsendingId").status shouldBe HttpStatusCode.Unauthorized
-            client.post("innsending/opprett") {
-                setBody(
-                    """
-                    "mottattDato" : "2026-11-11"
-                    "ident" :  "123"
-                    "sakId" : "uuid"
-                    "journalpostId" : "123"
-                    """.trimIndent(),
-                )
-            }
+            client
+                .post("innsending/opprett") {
+                    headers[HttpHeaders.ContentType] = "application/json"
+                    //language=json
+                    setBody("""{ "tullebody": "tull" }""".trimIndent())
+                }.let { response ->
+                    response.status shouldBe HttpStatusCode.Unauthorized
+                }
             client
                 .put("innsending/$innsendingId/ferdigstill") {
                     headers[HttpHeaders.ContentType] = "application/json"
@@ -92,9 +90,8 @@ class InnsendingApiTest {
         val auditlogg = TestAuditlogg()
         val sakId = UUID.randomUUID()
         val journalPostId = "123"
-        val ident = "123"
+        val ident = "12345612345"
         val kategori = "NY_SØKNAD"
-
         val saksbehandler =
             Saksbehandler(
                 navIdent = "saksbehandler",
@@ -138,6 +135,12 @@ class InnsendingApiTest {
                     )
                 }.let { response ->
                     response.status shouldBe HttpStatusCode.Created
+                    response.bodyAsText() shouldEqualSpecifiedJson
+                        """
+                        {
+                          "innsendingId": "${testInnsending.innsendingId}"
+                        }
+                        """.trimIndent()
                 }
         }
         val hendelse = auditlogg.hendelser.single()

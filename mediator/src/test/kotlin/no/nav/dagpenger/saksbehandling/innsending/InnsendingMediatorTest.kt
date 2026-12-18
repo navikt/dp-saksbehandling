@@ -52,6 +52,8 @@ import no.nav.dagpenger.saksbehandling.hendelser.Kategori
 import no.nav.dagpenger.saksbehandling.hendelser.SettOppgaveAnsvarHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.SøknadsbehandlingOpprettetHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.VedtakFattetHendelse
+import no.nav.dagpenger.saksbehandling.journalpost.Journalpost
+import no.nav.dagpenger.saksbehandling.journalpost.JournalpostOppslag
 import no.nav.dagpenger.saksbehandling.sak.SakMediator
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -61,6 +63,11 @@ import java.time.temporal.ChronoUnit
 class InnsendingMediatorTest {
     private val rapidsConnection = TestRapid()
     private val testPerson = DBTestHelper.dbTestPerson
+    private val saksbehandler =
+        Saksbehandler(
+            navIdent = "saksbehandler",
+            grupper = emptySet(),
+        )
     private val søkefilterTestperson =
         Søkefilter(
             periode = Periode.UBEGRENSET_PERIODE,
@@ -112,11 +119,81 @@ class InnsendingMediatorTest {
             every { it.finnEllerOpprettPerson(personUtenSak.ident) } returns personUtenSak
             every { it.finnEllerOpprettPerson(testPerson.ident) } returns testPerson
             every { it.erNødbremset(testPerson.ident) } returns false
+            every { it.hentPerson(testPerson.ident, saksbehandler) } returns testPerson
         }
 
     @BeforeEach
     fun setup() {
         rapidsConnection.reset()
+    }
+
+    @Test
+    fun `Skal kunne opprette innsending manuelt`() {
+        DBTestHelper.withSak {
+            val tidspunkt = LocalDateTime.parse(LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES).toString()).plusSeconds(1)
+            val valgtSakId = DBTestHelper.dbSakId
+            val sakMediator =
+                SakMediator(
+                    personMediator = personMediatorMock,
+                    sakRepository = PostgresSakRepository(DatabaseSession(it)),
+                    rapidsConnection = mockk(relaxed = true),
+                    behandlingKlient = mockk(),
+                )
+            val oppgaveMediator =
+                OppgaveMediator(
+                    personMediator = personMediatorMock,
+                    oppgaveRepository = PostgresOppgaveRepository(DatabaseSession(it)),
+                    behandlingKlient = mockk(),
+                    utsendingMediator = mockk(),
+                    sakMediator = sakMediator,
+                    utboks = mockk(relaxed = true),
+                    transaksjoner = Transaksjoner(DatabaseSession(it)),
+                    dpMeldekortKlient = mockk(relaxed = true),
+                )
+            val journalpost =
+                Journalpost(
+                    journalpostId = "12345",
+                    tema = "DAG",
+                    journalposttype = "I",
+                    ident = testPerson.ident,
+                    mottattTidspunkt = tidspunkt,
+                    skjemaKode = "NAV 04-01.04",
+                )
+            val journalpostOppslag: JournalpostOppslag =
+                mockk<JournalpostOppslag>(relaxed = true).also {
+                    coEvery { it.hentInnkommendeDagpengerJournalpostForIdent(any(), any(), any()) } returns journalpost
+                }
+            val innsendingRepository = PostgresInnsendingRepository(DatabaseSession(it))
+            val innsendingMediator =
+                InnsendingMediator(
+                    sakMediator = sakMediator,
+                    oppgaveMediator = oppgaveMediator,
+                    personMediator = personMediatorMock,
+                    klageMediator = mockk(),
+                    innsendingRepository = innsendingRepository,
+                    innsendingBehandler = mockk(),
+                    transaksjoner = Transaksjoner(DatabaseSession(it)),
+                    rapidsConnection = rapidsConnection,
+                    journalpostOppslag = journalpostOppslag,
+                )
+            runBlocking {
+                val innsending =
+                    innsendingMediator.opprettManuelt(
+                        journalpostId = journalpost.journalpostId,
+                        ident = testPerson.ident,
+                        sakId = valgtSakId,
+                        kategori = Kategori.NY_SØKNAD,
+                        saksbehandler = saksbehandler,
+                        saksbehandlerToken = "token",
+                    )
+                innsending.journalpostId shouldBe journalpost.journalpostId
+                innsending.valgtSakId() shouldBe valgtSakId
+                innsending.kategori shouldBe Kategori.NY_SØKNAD
+                innsending.mottatt shouldBe journalpost.mottattTidspunkt
+                innsending.person.ident shouldBe testPerson.ident
+                innsending.skjemaKode shouldBe journalpost.skjemaKode
+            }
+        }
     }
 
     @Test
@@ -140,12 +217,6 @@ class InnsendingMediatorTest {
                             utløstAv = HendelseBehandler.DpBehandling.Søknad,
                         ),
                     ),
-            )
-
-        val saksbehandler =
-            Saksbehandler(
-                navIdent = "saksbehandler1",
-                emptySet(),
             )
 
         DBTestHelper.withMigratedDb {
@@ -333,12 +404,6 @@ class InnsendingMediatorTest {
                             utløstAv = HendelseBehandler.DpBehandling.Søknad,
                         ),
                     ),
-            )
-
-        val saksbehandler =
-            Saksbehandler(
-                navIdent = "saksbehandler1",
-                emptySet(),
             )
 
         DBTestHelper.withMigratedDb {
@@ -858,11 +923,6 @@ class InnsendingMediatorTest {
 
     @Test
     fun `Skal ferdigstille en innsending med å opprette en revurdering`() {
-        val saksbehandler =
-            Saksbehandler(
-                navIdent = "saksbehandler",
-                emptySet(),
-            )
         val behandlingIdRevurdering = UUIDv7.ny()
         val sak =
             Sak(
@@ -1028,11 +1088,6 @@ class InnsendingMediatorTest {
 
     @Test
     fun `Skal ferdigstille en innsending med å opprette en manuell behandling`() {
-        val saksbehandler =
-            Saksbehandler(
-                navIdent = "saksbehandler",
-                emptySet(),
-            )
         val behandlingIdManuell = UUIDv7.ny()
         val sak =
             Sak(

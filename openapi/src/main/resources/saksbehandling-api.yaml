@@ -199,7 +199,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/InnsendingOpprettetResponse'
+                $ref: '#/components/schemas/OpprettInnsendingResponse'
         '400':
           description: Ugyldig forespørsel
           content:
@@ -3222,7 +3222,7 @@ components:
       required:
         - tittel
 
-    InnsendingOpprettetResponse:
+    OpprettInnsendingResponse:
       type: object
       properties:
         innsendingId:
