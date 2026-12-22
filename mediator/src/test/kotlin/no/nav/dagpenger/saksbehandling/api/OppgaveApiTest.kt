@@ -1078,11 +1078,14 @@ class OppgaveApiTest {
                 saksbehandlerIdent = TestHelper.beslutter.navIdent,
                 person = TestHelper.testPerson,
             )
-        every { oppgaveMediatorMock.hentOppgaveMedArbeidsnotat(testOppgave.oppgaveId, any()) } returns
+        val oppgaveMedArbeidsnotat =
             OppgaveMedArbeidsnotat(
                 testOppgave,
                 Arbeidsnotat(true, Arbeidsnotatversjon(2, "Gjeldende arbeidsnotat", "Saksbehandler", LocalDateTime.of(2021, 1, 1, 12, 0))),
             )
+        val behandlingId = testOppgave.behandling.behandlingId
+        every { oppgaveMediatorMock.hentOppgaveMedArbeidsnotat(testOppgave.oppgaveId, any()) } returns oppgaveMedArbeidsnotat
+        every { oppgaveMediatorMock.hentOppgaveMedArbeidsnotatForBehandling(behandlingId, any()) } returns oppgaveMedArbeidsnotat
         val oppgaveDTOMapperMock =
             mockk<OppgaveDTOMapper>().also { mapperMock ->
                 val tidspunkt = LocalDateTime.of(2021, 1, 1, 12, 0)
@@ -1181,7 +1184,8 @@ class OppgaveApiTest {
             oppgaveMediator = oppgaveMediatorMock,
             oppgaveDTOMapper = oppgaveDTOMapperMock,
         ) {
-            client.get("/oppgave/${testOppgave.oppgaveId}") { autentisert() }.also { response ->
+            listOf("/oppgave/${testOppgave.oppgaveId}", "/behandling/$behandlingId/oppgave").forEach { path ->
+                val response = client.get(path) { autentisert() }
                 response.status shouldBe HttpStatusCode.OK
                 response.headers[HttpHeaders.CacheControl] shouldBe "no-store"
                 "${response.contentType()}" shouldContain "application/json"
@@ -1252,11 +1256,16 @@ class OppgaveApiTest {
         withOppgaveApi(
             oppgaveMediator =
                 mockk<OppgaveMediator>(relaxed = true).also {
-                    coEvery { it.hentOppgaveForBehandling(capture(expectedBehandlingId), capture(expectedSaksbehandler)) } returns
-                        TestHelper.lagOppgave(
-                            person = TestHelper.testPerson,
-                            tilstand = Oppgave.UnderBehandling,
-                            saksbehandlerIdent = TestHelper.saksbehandler.navIdent,
+                    every {
+                        it.hentOppgaveMedArbeidsnotatForBehandling(capture(expectedBehandlingId), capture(expectedSaksbehandler))
+                    } returns
+                        OppgaveMedArbeidsnotat(
+                            TestHelper.lagOppgave(
+                                person = TestHelper.testPerson,
+                                tilstand = Oppgave.UnderBehandling,
+                                saksbehandlerIdent = TestHelper.saksbehandler.navIdent,
+                            ),
+                            null,
                         )
                 },
             oppgaveDTOMapper = mockk(relaxed = true),

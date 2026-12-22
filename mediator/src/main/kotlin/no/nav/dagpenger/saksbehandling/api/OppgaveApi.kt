@@ -18,6 +18,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
+import no.nav.dagpenger.saksbehandling.Arbeidsnotat
 import no.nav.dagpenger.saksbehandling.Arbeidsnotatversjon
 import no.nav.dagpenger.saksbehandling.Emneknagg.AvbrytBehandling
 import no.nav.dagpenger.saksbehandling.Emneknagg.PåVent
@@ -51,6 +52,7 @@ import no.nav.dagpenger.saksbehandling.api.models.MeldingOmVedtakKildeDTO
 import no.nav.dagpenger.saksbehandling.api.models.MeldingOmVedtakKildeRequestDTO
 import no.nav.dagpenger.saksbehandling.api.models.NesteOppgaveDTO
 import no.nav.dagpenger.saksbehandling.api.models.NotatRequestDTO
+import no.nav.dagpenger.saksbehandling.api.models.OppgaveDTO
 import no.nav.dagpenger.saksbehandling.api.models.OppgaveIdDTO
 import no.nav.dagpenger.saksbehandling.api.models.OppgaveOversiktDTO
 import no.nav.dagpenger.saksbehandling.api.models.OppgaveOversiktResultatDTO
@@ -162,22 +164,7 @@ internal fun Route.oppgaveApi(
                         ident = oppgave.personIdent(),
                         saksbehandler = saksbehandler.navIdent,
                     )
-                    val oppgaveDTO = oppgaveDTOMapper.lagOppgaveDTO(oppgave)
-                    if (arbeidsnotat != null) {
-                        call.response.header(HttpHeaders.CacheControl, "no-store")
-                        call.respond(
-                            HttpStatusCode.OK,
-                            oppgaveDTO.copy(
-                                arbeidsnotat =
-                                    ArbeidsnotatDTO(
-                                        kanRedigeres = arbeidsnotat.kanRedigeres,
-                                        gjeldendeVersjon = arbeidsnotat.gjeldendeVersjon?.tilDTO(),
-                                    ),
-                            ),
-                        )
-                    } else {
-                        call.respond(HttpStatusCode.OK, oppgaveDTO)
-                    }
+                    call.svarMedOppgave(oppgaveDTOMapper.lagOppgaveDTO(oppgave), arbeidsnotat)
                 }
             }
         }
@@ -447,23 +434,14 @@ internal fun Route.oppgaveApi(
             get("{behandlingId}/oppgave") {
                 val behandlingId = call.finnUUID("behandlingId")
                 val saksbehandler = applicationCallParser.saksbehandler(call)
-                val oppgave =
-                    oppgaveMediator
-                        .hentOppgaveForBehandling(
-                            behandlingId,
-                            saksbehandler,
-                        ).also {
-                            auditlogg.les(
-                                melding = "Så på oppgave for behandlingId $behandlingId",
-                                ident = it.personIdent(),
-                                saksbehandler = saksbehandler.navIdent,
-                            )
-                        }
-                call.respond(
-                    oppgaveDTOMapper.lagOppgaveDTO(
-                        oppgave,
-                    ),
+                val (oppgave, arbeidsnotat) =
+                    oppgaveMediator.hentOppgaveMedArbeidsnotatForBehandling(behandlingId, saksbehandler)
+                auditlogg.les(
+                    melding = "Så på oppgave for behandlingId $behandlingId",
+                    ident = oppgave.personIdent(),
+                    saksbehandler = saksbehandler.navIdent,
                 )
+                call.svarMedOppgave(oppgaveDTOMapper.lagOppgaveDTO(oppgave), arbeidsnotat)
             }
             get("{behandlingId}/oppgaveId") {
                 val behandlingId = call.finnUUID("behandlingId")
@@ -495,6 +473,27 @@ internal fun Route.oppgaveApi(
             }
         }
     }
+}
+
+private suspend fun ApplicationCall.svarMedOppgave(
+    oppgaveDTO: OppgaveDTO,
+    arbeidsnotat: Arbeidsnotat?,
+) {
+    if (arbeidsnotat == null) {
+        respond(HttpStatusCode.OK, oppgaveDTO)
+        return
+    }
+    response.header(HttpHeaders.CacheControl, "no-store")
+    respond(
+        HttpStatusCode.OK,
+        oppgaveDTO.copy(
+            arbeidsnotat =
+                ArbeidsnotatDTO(
+                    kanRedigeres = arbeidsnotat.kanRedigeres,
+                    gjeldendeVersjon = arbeidsnotat.gjeldendeVersjon?.tilDTO(),
+                ),
+        ),
+    )
 }
 
 private fun LeggTilbakeAarsakDTO.tilFjernOppgaveAnsvarÅrsak(): FjernOppgaveAnsvarÅrsak =

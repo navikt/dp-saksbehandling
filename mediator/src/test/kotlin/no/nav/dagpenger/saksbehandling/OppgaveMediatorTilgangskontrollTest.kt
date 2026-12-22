@@ -120,6 +120,20 @@ class OppgaveMediatorTilgangskontrollTest {
         mediator.hentOppgaveMedArbeidsnotat(oppgaveId, leser).arbeidsnotat shouldBe null
         shouldThrow<ManglendeTilgang> { mediator.hentOppgaveMedArbeidsnotat(oppgaveId, utenPersontilgang) }
         verify(exactly = 1) { repository.hentGjeldendeArbeidsnotatversjon(any()) }
+
+        val behandlingId = oppgave.behandling.behandlingId
+        every { repository.hentOppgaveForBehandling(behandlingId) } returns oppgave
+
+        val svarForBehandling = mediator.hentOppgaveMedArbeidsnotatForBehandling(behandlingId, saksbehandler)
+        svarForBehandling.oppgave shouldBe oppgave
+        svarForBehandling.arbeidsnotat?.gjeldendeVersjon shouldBe versjon
+        verify(exactly = 1) { repository.hentOppgaveForBehandling(behandlingId) }
+
+        mediator.hentOppgaveMedArbeidsnotatForBehandling(behandlingId, leser).arbeidsnotat shouldBe null
+        shouldThrow<ManglendeTilgang> {
+            mediator.hentOppgaveMedArbeidsnotatForBehandling(behandlingId, utenPersontilgang)
+        }
+        verify(exactly = 2) { repository.hentGjeldendeArbeidsnotatversjon(any()) }
     }
 
     @Test

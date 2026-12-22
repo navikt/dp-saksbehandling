@@ -1450,6 +1450,7 @@ paths:
         - azureAd: [ ]
         - azureAdLes: [ ]
       summary: Hent oppgave basert på behandlingId
+      description: Gjeldende arbeidsnotat returneres bare til saksbehandlere.
       parameters:
         - in: path
           name: behandlingId
