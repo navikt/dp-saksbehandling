@@ -449,6 +449,7 @@ paths:
             type: string
             enum:
               - opprettet
+              - personident
               - utlostAv
               - status
               - saksbehandler

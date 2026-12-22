@@ -233,6 +233,7 @@ class PostgresOppgaveRepository(
                     SELECT      oppg.*
                               , beha.utlost_av
                               , tilb.totalt_feilutbetalt_belop
+                              , pers.ident
                               , null AS sendt_til_kontroll
                     FROM        oppgave_v1    oppg
                     JOIN        behandling_v1 beha ON beha.id = oppg.behandling_id
@@ -261,6 +262,7 @@ class PostgresOppgaveRepository(
                     SELECT      oppg.*
                               , beha.utlost_av
                               , tilb.totalt_feilutbetalt_belop
+                              , pers.ident
                               $sendtTilKontrollSelect
                     FROM        oppgave_v1    oppg
                     JOIN        behandling_v1 beha ON beha.id = oppg.behandling_id
@@ -1403,6 +1405,12 @@ private fun Søkefilter.Sorteringsfelt.orderByClause(sortering: Søkefilter.Sort
             ORDER BY logg.tidspunkt ${sortering.name} NULLS LAST, oppg.id ${sortering.name} 
             """.trimIndent()
         }
+
+        Søkefilter.Sorteringsfelt.PERSONIDENT -> {
+            """ 
+            ORDER BY pers.ident ${sortering.name} NULLS LAST, oppg.id ${sortering.name} 
+            """.trimIndent()
+        }
     }
 
 private fun TildelNesteOppgaveFilter.Sorteringsfelt.orderByClause(sortering: TildelNesteOppgaveFilter.Sortering): String =
@@ -1452,6 +1460,12 @@ private fun TildelNesteOppgaveFilter.Sorteringsfelt.orderByClause(sortering: Til
         TildelNesteOppgaveFilter.Sorteringsfelt.SENDT_TIL_KONTROLL -> {
             """ 
             ORDER BY alop.sendt_til_kontroll ${sortering.name} NULLS LAST, alop.id ${sortering.name} 
+            """.trimIndent()
+        }
+
+        TildelNesteOppgaveFilter.Sorteringsfelt.PERSONIDENT -> {
+            """ 
+            ORDER BY alop.ident ${sortering.name} NULLS LAST, alop.id ${sortering.name} 
             """.trimIndent()
         }
     }

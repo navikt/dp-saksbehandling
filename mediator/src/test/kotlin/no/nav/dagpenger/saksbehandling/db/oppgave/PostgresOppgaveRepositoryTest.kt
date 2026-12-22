@@ -615,6 +615,72 @@ class PostgresOppgaveRepositoryTest {
     }
 
     @Test
+    fun `Tildel neste ledige oppgave ved sortering på personident`() {
+        DBTestHelper.withMigratedDb { ds ->
+            this.leggTilOppgaveMedBehandlingOgSakHistorikk(
+                tilstand = Oppgave.KlarTilBehandling,
+                opprettet = opprettetNå.minusDays(5),
+                person =
+                    Person(
+                        ident = "12345123451",
+                        skjermesSomEgneAnsatte = false,
+                        adressebeskyttelseGradering = UGRADERT,
+                        inhabileNavIdenter = emptyList(),
+                    ),
+            )
+
+            val oppgaveSomSkalTildeles =
+                this.leggTilOppgaveMedBehandlingOgSakHistorikk(
+                    tilstand = Oppgave.KlarTilBehandling,
+                    opprettet = opprettetNå.minusDays(1),
+                    person =
+                        Person(
+                            ident = "11111222222",
+                            skjermesSomEgneAnsatte = false,
+                            adressebeskyttelseGradering = UGRADERT,
+                            inhabileNavIdenter = emptyList(),
+                        ),
+                )
+
+            this.leggTilOppgaveMedBehandlingOgSakHistorikk(
+                tilstand = Oppgave.KlarTilBehandling,
+                opprettet = opprettetNå,
+                person =
+                    Person(
+                        ident = "25016988888",
+                        skjermesSomEgneAnsatte = false,
+                        adressebeskyttelseGradering = UGRADERT,
+                        inhabileNavIdenter = emptyList(),
+                    ),
+            )
+
+            val repo = PostgresOppgaveRepository(DatabaseSession(ds))
+
+            val nesteOppgave =
+                repo.tildelOgHentNesteOppgave(
+                    nesteOppgaveHendelse =
+                        NesteOppgaveHendelse(
+                            ansvarligIdent = saksbehandler.navIdent,
+                            utførtAv = saksbehandler,
+                        ),
+                    filter =
+                        TildelNesteOppgaveFilter(
+                            periode = Periode.UBEGRENSET_PERIODE,
+                            emneknaggGruppertPerKategori = mapOf(),
+                            egneAnsatteTilgang = false,
+                            adressebeskyttelseTilganger = setOf(UGRADERT),
+                            navIdent = saksbehandler.navIdent,
+                            sorteringsfelt = TildelNesteOppgaveFilter.Sorteringsfelt.PERSONIDENT,
+                            sortering = TildelNesteOppgaveFilter.Sortering.ASC,
+                        ),
+                )!!
+            nesteOppgave.oppgaveId shouldBe oppgaveSomSkalTildeles.oppgaveId
+            nesteOppgave.behandlerIdent shouldBe saksbehandler.navIdent
+            nesteOppgave.tilstand().type shouldBe UNDER_BEHANDLING
+        }
+    }
+
+    @Test
     fun `Ved tildeling av neste oppgave, skal det lagres en tilstandsendring i tilstandsendringsloggen`() {
         DBTestHelper.withMigratedDb { ds ->
             val oppgave =
@@ -2784,6 +2850,71 @@ class PostgresOppgaveRepositoryTest {
                     it.oppgaver.size shouldBe 2
                     it.oppgaver[0] shouldBeSame oppgaveKlage
                     it.oppgaver[1] shouldBeSame oppgaveSøknad
+                }
+        }
+    }
+
+    @Test
+    fun `Skal kunne sortere oppgaver på personident`() {
+        DBTestHelper.withMigratedDb { ds ->
+            val søknadOppgavePerson1 =
+                this.leggTilOppgaveMedBehandlingOgSakHistorikk(
+                    opprettet = opprettetNå,
+                    type = HendelseBehandler.DpBehandling.Søknad,
+                    tilstand = Oppgave.KlarTilBehandling,
+                )
+            val søknadOppgavePerson2 =
+                this.leggTilOppgaveMedBehandlingOgSakHistorikk(
+                    opprettet = opprettetNå,
+                    person =
+                        Person(
+                            id = UUIDv7.ny(),
+                            ident = "12121288888",
+                            skjermesSomEgneAnsatte = false,
+                            adressebeskyttelseGradering = UGRADERT,
+                            inhabileNavIdenter = emptyList(),
+                        ),
+                    type = HendelseBehandler.DpBehandling.Søknad,
+                    tilstand = Oppgave.KlarTilBehandling,
+                )
+            val klageOppgavePerson1 =
+                this.leggTilOppgaveMedBehandlingOgSakHistorikk(
+                    opprettet = opprettetNå,
+                    type = HendelseBehandler.Intern.Klage,
+                    tilstand = Oppgave.KlarTilBehandling,
+                )
+
+            val repo = PostgresOppgaveRepository(DatabaseSession(ds))
+
+            repo
+                .søk(
+                    Søkefilter(
+                        tilstander = Oppgave.Tilstand.Type.søkbareTilstander,
+                        periode = Periode.UBEGRENSET_PERIODE,
+                        paginering = null,
+                        sorteringsfelt = Søkefilter.Sorteringsfelt.PERSONIDENT,
+                        sortering = Søkefilter.Sortering.ASC,
+                    ),
+                ).let {
+                    it.oppgaver.size shouldBe 3
+                    it.oppgaver[0] shouldBeSame søknadOppgavePerson2
+                    it.oppgaver[1] shouldBeSame søknadOppgavePerson1
+                    it.oppgaver[2] shouldBeSame klageOppgavePerson1
+                }
+            repo
+                .søk(
+                    Søkefilter(
+                        tilstander = Oppgave.Tilstand.Type.søkbareTilstander,
+                        periode = Periode.UBEGRENSET_PERIODE,
+                        paginering = null,
+                        sorteringsfelt = Søkefilter.Sorteringsfelt.PERSONIDENT,
+                        sortering = Søkefilter.Sortering.DESC,
+                    ),
+                ).let {
+                    it.oppgaver.size shouldBe 3
+                    it.oppgaver[0] shouldBeSame klageOppgavePerson1
+                    it.oppgaver[1] shouldBeSame søknadOppgavePerson1
+                    it.oppgaver[2] shouldBeSame søknadOppgavePerson2
                 }
         }
     }
