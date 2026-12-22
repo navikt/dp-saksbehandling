@@ -5,6 +5,7 @@ import no.nav.dagpenger.saksbehandling.UUIDv7
 import no.nav.dagpenger.saksbehandling.db.DBTestHelper
 import no.nav.dagpenger.saksbehandling.db.DBTestHelper.Companion.dbTestPerson
 import no.nav.dagpenger.saksbehandling.db.DatabaseSession
+import no.nav.dagpenger.saksbehandling.db.Transaksjonskontekst.IkkeAktiv
 import no.nav.dagpenger.saksbehandling.hendelser.Kategori
 import no.nav.dagpenger.saksbehandling.innsending.Innsending
 import org.junit.jupiter.api.Test
@@ -13,7 +14,7 @@ import java.time.temporal.ChronoUnit
 
 class PostgresInnsendingRepositoryTest {
     @Test
-    fun `Skal lagre, endre og hente innsending fra database`() {
+    fun `Skal kunne opprette, endre og hente innsending fra database`() {
         DBTestHelper.withSak(
             person = dbTestPerson,
         ) { ds ->
@@ -37,7 +38,7 @@ class PostgresInnsendingRepositoryTest {
                     valgtSakId = null,
                 )
             val repository = PostgresInnsendingRepository(DatabaseSession(ds))
-            repository.lagre(innsending = innsending)
+            repository.opprett(innsending = innsending, ctx = IkkeAktiv) shouldBe 1
 
             repository.hent(innsending.innsendingId).also { dbInnsending ->
                 dbInnsending shouldBe innsending
@@ -58,7 +59,7 @@ class PostgresInnsendingRepositoryTest {
                     valgtSakId = DBTestHelper.dbSakId,
                 )
 
-            repository.lagre(innsending = endretInnsending)
+            repository.oppdaterInnsending(innsending = endretInnsending, ctx = IkkeAktiv) shouldBe 1
             repository.hent(innsending.innsendingId).also {
                 it.person shouldBe dbTestPerson
                 it.journalpostId shouldBe innsending.journalpostId
@@ -74,4 +75,43 @@ class PostgresInnsendingRepositoryTest {
             }
         }
     }
+
+    @Test
+    fun `Skal ikke opprette en ny innsending for samme journalpost`() {
+        DBTestHelper.withPerson { ds ->
+            val repository = PostgresInnsendingRepository(DatabaseSession(ds))
+            val førsteInnsending = lagInnsending()
+            val duplikat = lagInnsending()
+
+            repository.opprett(førsteInnsending, IkkeAktiv) shouldBe 1
+            repository.opprett(duplikat, IkkeAktiv) shouldBe 0
+
+            repository.finnInnsendingerForPerson(dbTestPerson.ident) shouldBe listOf(førsteInnsending)
+        }
+    }
+
+    @Test
+    fun `Skal ikke opprette en innsending ved oppdatering av ukjent ID`() {
+        DBTestHelper.withPerson { ds ->
+            val repository = PostgresInnsendingRepository(DatabaseSession(ds))
+
+            repository.oppdaterInnsending(lagInnsending(), IkkeAktiv) shouldBe 0
+
+            repository.finnInnsendingerForPerson(dbTestPerson.ident) shouldBe emptyList()
+        }
+    }
+
+    private fun lagInnsending() =
+        Innsending.rehydrer(
+            person = dbTestPerson,
+            journalpostId = "jp123",
+            mottatt = LocalDateTime.of(2026, 8, 23, 12, 34, 54),
+            skjemaKode = "skjemaKode",
+            kategori = Kategori.NY_SØKNAD,
+            søknadId = null,
+            tilstand = "BEHANDLES",
+            vurdering = null,
+            innsendingResultat = null,
+            valgtSakId = null,
+        )
 }

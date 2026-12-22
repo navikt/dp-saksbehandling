@@ -14,4 +14,14 @@ interface InnsendingRepository {
     fun hent(innsendingId: UUID): Innsending
 
     fun finnInnsendingerForPerson(ident: String): List<Innsending>
+
+    fun oppdaterInnsending(
+        innsending: Innsending,
+        ctx: Transaksjonskontekst,
+    ): Int
+
+    fun opprett(
+        innsending: Innsending,
+        ctx: Transaksjonskontekst,
+    ): Int
 }
