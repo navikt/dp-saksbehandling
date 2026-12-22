@@ -16,53 +16,61 @@ import io.ktor.serialization.jackson3.jackson
 import io.prometheus.metrics.core.metrics.Counter
 import io.prometheus.metrics.core.metrics.Histogram
 import io.prometheus.metrics.model.registry.PrometheusRegistry
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import no.nav.dagpenger.saksbehandling.Configuration
 import no.nav.dagpenger.saksbehandling.api.models.BehandlerDTO
 import no.nav.dagpenger.saksbehandling.api.models.BehandlerDTOEnhetDTO
+import no.nav.dagpenger.saksbehandling.saksbehandler.SaksbehandlerOppslag.Resultat
 import no.nav.dagpenger.saksbehandling.serder.applyDefault
 import java.util.concurrent.TimeUnit
 
 private val sikkerlogg = KotlinLogging.logger("tjenestekall")
 private val logger = KotlinLogging.logger { }
 
-private class SaksbehandlerIkkeFunnet : NoSuchElementException("Fant ikke saksbehandler")
-
 interface SaksbehandlerOppslag {
-    suspend fun hentSaksbehandler(navIdent: String): BehandlerDTO
+    suspend fun finnSaksbehandler(navIdent: String): Resultat
+
+    suspend fun hentSaksbehandler(navIdent: String): BehandlerDTO =
+        when (val resultat = finnSaksbehandler(navIdent)) {
+            is Resultat.Funnet -> resultat.behandler
+            Resultat.IkkeFunnet -> throw NoSuchElementException("Fant ikke saksbehandler")
+        }
 
     suspend fun hentSaksbehandlerEllerDefault(navIdent: String): BehandlerDTO =
-        try {
-            hentSaksbehandler(navIdent)
-        } catch (e: Exception) {
-            when (e) {
-                is CancellationException -> throw e
-                else -> {
-                    logger.error(e) { "feil ved henting av saksbehandler med id $navIdent. Bruker default behandler." }
-                    BehandlerDTO(
-                        ident = navIdent,
-                        fornavn = "UKJENT($navIdent)",
-                        etternavn = "UKJENT",
-                        enhet =
-                            BehandlerDTOEnhetDTO(
-                                navn = "UKJENT",
-                                enhetNr = "UKJENT",
-                                postadresse = "UKJENT",
-                            ),
-                    )
-                }
-            }
+        when (val resultat = finnSaksbehandler(navIdent)) {
+            is Resultat.Funnet -> resultat.behandler
+            Resultat.IkkeFunnet -> defaultBehandler(navIdent)
         }
+
+    private fun defaultBehandler(navIdent: String): BehandlerDTO =
+        BehandlerDTO(
+            ident = navIdent,
+            fornavn = "UKJENT($navIdent)",
+            etternavn = "UKJENT",
+            enhet =
+                BehandlerDTOEnhetDTO(
+                    navn = "UKJENT",
+                    enhetNr = "UKJENT",
+                    postadresse = "UKJENT",
+                ),
+        )
+
+    sealed interface Resultat {
+        data class Funnet(
+            val behandler: BehandlerDTO,
+        ) : Resultat
+
+        data object IkkeFunnet : Resultat
+    }
 }
 
 internal class CachedSaksbehandlerOppslag(
     private val saksbehandlerOppslag: SaksbehandlerOppslag,
     registry: PrometheusRegistry = PrometheusRegistry.defaultRegistry,
 ) : SaksbehandlerOppslag {
-    private val cache: CoroutineCache<String, Oppslagsresultat> =
+    private val cache: CoroutineCache<String, Resultat> =
         Caffeine
             .newBuilder()
             .maximumSize(500)
@@ -71,33 +79,21 @@ internal class CachedSaksbehandlerOppslag(
 
     private val counter = registry.lagCounter()
 
-    override suspend fun hentSaksbehandler(navIdent: String): BehandlerDTO {
+    override suspend fun finnSaksbehandler(navIdent: String): Resultat {
         var treff = true
         val resultat =
             cache.get(navIdent) {
                 treff = false
-                try {
-                    Oppslagsresultat.Funnet(saksbehandlerOppslag.hentSaksbehandler(navIdent))
-                } catch (_: SaksbehandlerIkkeFunnet) {
-                    Oppslagsresultat.IkkeFunnet
-                }
+                saksbehandlerOppslag.finnSaksbehandler(navIdent)
             }
         when (treff) {
             true -> counter.hit()
             false -> counter.miss()
         }
-        return when (resultat) {
-            is Oppslagsresultat.Funnet -> resultat.behandler.also { sikkerlogg.info { "Hentet saksbehandler: $it" } }
-            Oppslagsresultat.IkkeFunnet -> throw SaksbehandlerIkkeFunnet()
+        if (resultat is Resultat.Funnet) {
+            sikkerlogg.info { "Hentet saksbehandler: ${resultat.behandler}" }
         }
-    }
-
-    private sealed interface Oppslagsresultat {
-        data class Funnet(
-            val behandler: BehandlerDTO,
-        ) : Oppslagsresultat
-
-        data object IkkeFunnet : Oppslagsresultat
+        return resultat
     }
 
     private fun Counter.hit() = this.labelValues("hit").inc()
@@ -135,7 +131,7 @@ internal class SaksbehandlerOppslagImpl(
             .help("Tid brukt på oppslag av saksbehandler")
             .register(prometheusRegistry)
 
-    override suspend fun hentSaksbehandler(navIdent: String): BehandlerDTO =
+    override suspend fun finnSaksbehandler(navIdent: String): Resultat =
         coroutineScope {
             sikkerlogg.info { "Henter saksbehandler for navIdent: $navIdent" }
             val timer = histogram.startTimer()
@@ -150,7 +146,7 @@ internal class SaksbehandlerOppslagImpl(
                     }.body<UserResponse>()
                     .value
 
-            if (users.isEmpty()) throw SaksbehandlerIkkeFunnet()
+            if (users.isEmpty()) return@coroutineScope Resultat.IkkeFunnet
             val user = users.single()
 
             val enhetsNr = user.streetAddress
@@ -180,7 +176,7 @@ internal class SaksbehandlerOppslagImpl(
                     ),
             ).also {
                 logger.info { "Hentet saksbehandler $it på ${timer.observeDuration()} nanosekunder" }
-            }
+            }.let { Resultat.Funnet(it) }
         }
 
     private data class Enhet(

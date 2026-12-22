@@ -27,7 +27,7 @@ internal class CachedSaksbehandlerOppslagTest {
         )
     private val ekteOppslag =
         mockk<SaksbehandlerOppslag>().also {
-            coEvery { it.hentSaksbehandler("navIdent") } returns behandlerDTO
+            coEvery { it.finnSaksbehandler("navIdent") } returns SaksbehandlerOppslag.Resultat.Funnet(behandlerDTO)
         }
 
     @Test
@@ -39,7 +39,7 @@ internal class CachedSaksbehandlerOppslagTest {
                 }
             }
         }
-        coVerify(exactly = 1) { ekteOppslag.hentSaksbehandler("navIdent") }
+        coVerify(exactly = 1) { ekteOppslag.finnSaksbehandler("navIdent") }
     }
 
     @Test

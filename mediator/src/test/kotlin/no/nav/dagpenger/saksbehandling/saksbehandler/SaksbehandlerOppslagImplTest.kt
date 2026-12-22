@@ -1,9 +1,11 @@
 package no.nav.dagpenger.saksbehandling.saksbehandler
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
+import io.ktor.client.plugins.ServerResponseException
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -75,25 +77,56 @@ class SaksbehandlerOppslagImplTest {
             }
         }
 
-    private val registry = PrometheusRegistry()
-
-    private val saksbehandlerOppslag =
-        SaksbehandlerOppslagImpl(
-            norgBaseUrl = "http://localhost",
-            msGraphBaseUrl = "http://localhost",
-            tokenProvider = mockTokenProvider,
-            prometheusRegistry = registry,
-            engine = mockEngine,
-        )
+    private fun lagOppslag(
+        engine: MockEngine,
+        registry: PrometheusRegistry = PrometheusRegistry(),
+    ) = SaksbehandlerOppslagImpl(
+        norgBaseUrl = "http://localhost",
+        msGraphBaseUrl = "http://localhost",
+        tokenProvider = mockTokenProvider,
+        prometheusRegistry = registry,
+        engine = engine,
+    )
 
     @Test
     fun `test hentSaksbehandler happy days `(): Unit =
         runBlocking {
-            val result: BehandlerDTO = saksbehandlerOppslag.hentSaksbehandler(saksbehandler.ident)
+            val registry = PrometheusRegistry()
+            val result = lagOppslag(mockEngine, registry).hentSaksbehandler(saksbehandler.ident)
             result shouldBe saksbehandler
             registry
                 .getSnapShot<HistogramSnapshot> {
                     it == "dp_saksbehandling_saksbehandler_oppslag_duration"
                 }.dataPoints.size shouldBe 1
+        }
+
+    @Test
+    fun `Cachet nulltreff gir bare ukjent behandler ved oppslag med fallback`(): Unit =
+        runBlocking {
+            val engine =
+                MockEngine {
+                    respond(
+                        content = """{"value": []}""",
+                        headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                    )
+                }
+            val oppslag = CachedSaksbehandlerOppslag(lagOppslag(engine), PrometheusRegistry())
+
+            val fallback = oppslag.hentSaksbehandlerEllerDefault(saksbehandler.ident)
+            fallback.fornavn shouldBe "UKJENT(${saksbehandler.ident})"
+            shouldThrow<NoSuchElementException> {
+                oppslag.hentSaksbehandler(saksbehandler.ident)
+            }
+            engine.requestHistory.size shouldBe 1
+        }
+
+    @Test
+    fun `Teknisk feil fra Graph gir ikke fallback`(): Unit =
+        runBlocking {
+            val oppslag = lagOppslag(MockEngine { respondError(HttpStatusCode.ServiceUnavailable) })
+
+            shouldThrow<ServerResponseException> {
+                oppslag.hentSaksbehandlerEllerDefault(saksbehandler.ident)
+            }
         }
 }
