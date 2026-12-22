@@ -76,13 +76,13 @@ class PostgresInnsendingRepository(
                             "valgt_sak_id" to innsending.valgtSakId(),
                             "resultat_type" to innsendingResultat?.javaClass?.simpleName,
                             "resultat_behandling_id" to
-                                when (innsendingResultat) {
-                                    Innsending.InnsendingResultat.Ingen -> null
-                                    is Innsending.InnsendingResultat.Klage -> innsendingResultat.behandlingId
-                                    is Innsending.InnsendingResultat.RettTilDagpenger -> innsendingResultat.behandlingId
-                                    is Innsending.InnsendingResultat.Oppfølging -> innsendingResultat.behandlingId
-                                    null -> null
-                                },
+                                    when (innsendingResultat) {
+                                        Innsending.InnsendingResultat.Ingen -> null
+                                        is Innsending.InnsendingResultat.Klage -> innsendingResultat.behandlingId
+                                        is Innsending.InnsendingResultat.RettTilDagpenger -> innsendingResultat.behandlingId
+                                        is Innsending.InnsendingResultat.Oppfølging -> innsendingResultat.behandlingId
+                                        null -> null
+                                    },
                         ),
                 ).asUpdate,
             )
@@ -129,7 +129,7 @@ class PostgresInnsendingRepository(
     override fun oppdaterInnsending(
         innsending: Innsending,
         ctx: Transaksjonskontekst,
-    ): Int =
+    ) =
         databaseSession.inContext(ctx) {
             val innsendingResultat = innsending.innsendingResultat()
             session.run(
@@ -153,23 +153,27 @@ class PostgresInnsendingRepository(
                             "valgt_sak_id" to innsending.valgtSakId(),
                             "resultat_type" to innsendingResultat?.javaClass?.simpleName,
                             "resultat_behandling_id" to
-                                when (innsendingResultat) {
-                                    Innsending.InnsendingResultat.Ingen -> null
-                                    is Innsending.InnsendingResultat.Klage -> innsendingResultat.behandlingId
-                                    is Innsending.InnsendingResultat.RettTilDagpenger -> innsendingResultat.behandlingId
-                                    is Innsending.InnsendingResultat.Oppfølging -> innsendingResultat.behandlingId
-                                    null -> null
-                                },
+                                    when (innsendingResultat) {
+                                        Innsending.InnsendingResultat.Ingen -> null
+                                        is Innsending.InnsendingResultat.Klage -> innsendingResultat.behandlingId
+                                        is Innsending.InnsendingResultat.RettTilDagpenger -> innsendingResultat.behandlingId
+                                        is Innsending.InnsendingResultat.Oppfølging -> innsendingResultat.behandlingId
+                                        null -> null
+                                    },
                         ),
                 ).asUpdate,
-            )
+            ).let {
+                if (it != 1) {
+                    throw DataNotFoundException("Fant ikke innsending med ${innsending.innsendingId} for oppdatering")
+                }
+            }
         }
 
     override fun opprett(
         innsending: Innsending,
         ctx: Transaksjonskontekst,
-    ): Int =
-        databaseSession.inContext<Int>(ctx) {
+    ) =
+        databaseSession.inContext(ctx) {
             val innsendingResultat = innsending.innsendingResultat()
             session.run(
                 queryOf(
@@ -221,16 +225,23 @@ class PostgresInnsendingRepository(
                             "valgt_sak_id" to innsending.valgtSakId(),
                             "resultat_type" to innsendingResultat?.javaClass?.simpleName,
                             "resultat_behandling_id" to
-                                when (innsendingResultat) {
-                                    Innsending.InnsendingResultat.Ingen -> null
-                                    is Innsending.InnsendingResultat.Klage -> innsendingResultat.behandlingId
-                                    is Innsending.InnsendingResultat.RettTilDagpenger -> innsendingResultat.behandlingId
-                                    is Innsending.InnsendingResultat.Oppfølging -> innsendingResultat.behandlingId
-                                    null -> null
-                                },
+                                    when (innsendingResultat) {
+                                        Innsending.InnsendingResultat.Ingen -> null
+                                        is Innsending.InnsendingResultat.Klage -> innsendingResultat.behandlingId
+                                        is Innsending.InnsendingResultat.RettTilDagpenger -> innsendingResultat.behandlingId
+                                        is Innsending.InnsendingResultat.Oppfølging -> innsendingResultat.behandlingId
+                                        null -> null
+                                    },
                         ),
                 ).asUpdate,
             )
+        }.let {
+            if (it != 1) {
+                throw IllegalStateException(
+                    "Kunne ikke opprette innsending med ${innsending.innsendingId}.  " +
+                            "En innsending med journalpost: ${innsending.journalpostId} finnes allerede."
+                )
+            }
         }
 
     private fun finnInnsending(innsendingId: UUID): Innsending? =

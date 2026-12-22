@@ -3,6 +3,7 @@ package no.nav.dagpenger.saksbehandling.innsending
 import com.github.navikt.tbd_libs.rapids_and_rivers.test_support.TestRapid
 import io.kotest.assertions.fail
 import io.kotest.assertions.json.shouldEqualSpecifiedJsonIgnoringOrder
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.mockk.Runs
@@ -120,7 +121,7 @@ class InnsendingMediatorTest {
     }
 
     @Test
-    fun `Skal lage innsending, oppgave og behandling knyttet til siste sak vi eier`() {
+    fun `Skal lage én innsending med behandling og oppgave på siste sak og avvise duplikat`() {
         val sak =
             Sak(
                 sakId = sakId,
@@ -230,7 +231,7 @@ class InnsendingMediatorTest {
                         automatiskBehandlet = false,
                     ),
             )
-            innsendingMediator.taImotInnsending(
+            val innsendingMottattHendelse =
                 InnsendingMottattHendelse(
                     ident = testPerson.ident,
                     journalpostId = journalpostId,
@@ -238,8 +239,11 @@ class InnsendingMediatorTest {
                     søknadId = null,
                     skjemaKode = skjemaKode,
                     kategori = Kategori.KLAGE,
-                ),
-            )
+                )
+            innsendingMediator.taImotInnsending(innsendingMottattHendelse)
+            shouldThrow<IllegalStateException> {
+                innsendingMediator.taImotInnsending(innsendingMottattHendelse)
+            }
             val sakHistorikk = sakMediator.hentSakHistorikk(ident = testPerson.ident)
             sakHistorikk.finnSak { it.sakId == sak.sakId }?.let { sak ->
                 sak.behandlinger().size shouldBe 2
@@ -459,7 +463,7 @@ class InnsendingMediatorTest {
     }
 
     @Test
-    fun `Skal lage innsendingsoppgave ved mottak av ettersending til ferdigbehandlet søknad i sak vi eier `() {
+    fun `Skal lage én innsendingsoppgave for ettersending til ferdigbehandlet søknad og avvise duplikat`() {
         val sak =
             Sak(
                 sakId = sakId,
@@ -533,9 +537,10 @@ class InnsendingMediatorTest {
                     kategori = Kategori.ETTERSENDING,
                 )
 
-            innsendingMediator.taImotInnsending(
-                innsendingMottattHendelse,
-            )
+            innsendingMediator.taImotInnsending(innsendingMottattHendelse)
+            shouldThrow<IllegalStateException> {
+                innsendingMediator.taImotInnsending(innsendingMottattHendelse)
+            }
             val sakHistorikk = sakMediator.hentSakHistorikk(ident = testPerson.ident)
             sakHistorikk.finnSak { it.sakId == sak.sakId }?.let { sak ->
                 sak.behandlinger().size shouldBe 2
@@ -631,7 +636,7 @@ class InnsendingMediatorTest {
                 innsendingMottattHendelse,
             )
             verify(exactly = 0) {
-                innsendingRepository.lagre(any(), any())
+                innsendingRepository.opprett(any(), any())
             }
             verify(exactly = 0) {
                 sakMediatorMock.knyttBehandlingTilSak(any(), any(), any(), any())
@@ -677,7 +682,7 @@ class InnsendingMediatorTest {
         }
 
         verify(exactly = 0) {
-            innsendingRepository.lagre(any(), any())
+            innsendingRepository.opprett(any(), any())
         }
         coVerify(exactly = 0) {
             innsendingBehandler.utførAksjon(any(), any())
@@ -724,7 +729,7 @@ class InnsendingMediatorTest {
             oppgaveMediatorMock.settEmneknaggEttersending(innsendingMottattHendelse)
         }
         verify(exactly = 0) {
-            innsendingRepository.lagre(any(), any())
+            innsendingRepository.opprett(any(), any())
         }
         verify(exactly = 0) {
             oppgaveMediatorMock.lagOppgaveForInnsendingBehandling(any(), any(), any(), any())

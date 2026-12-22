@@ -1,11 +1,13 @@
 package no.nav.dagpenger.saksbehandling.db.innsending
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import no.nav.dagpenger.saksbehandling.UUIDv7
 import no.nav.dagpenger.saksbehandling.db.DBTestHelper
 import no.nav.dagpenger.saksbehandling.db.DBTestHelper.Companion.dbTestPerson
 import no.nav.dagpenger.saksbehandling.db.DatabaseSession
 import no.nav.dagpenger.saksbehandling.db.Transaksjonskontekst.IkkeAktiv
+import no.nav.dagpenger.saksbehandling.db.oppgave.DataNotFoundException
 import no.nav.dagpenger.saksbehandling.hendelser.Kategori
 import no.nav.dagpenger.saksbehandling.innsending.Innsending
 import org.junit.jupiter.api.Test
@@ -38,7 +40,7 @@ class PostgresInnsendingRepositoryTest {
                     valgtSakId = null,
                 )
             val repository = PostgresInnsendingRepository(DatabaseSession(ds))
-            repository.opprett(innsending = innsending, ctx = IkkeAktiv) shouldBe 1
+            repository.opprett(innsending = innsending, ctx = IkkeAktiv)
 
             repository.hent(innsending.innsendingId).also { dbInnsending ->
                 dbInnsending shouldBe innsending
@@ -59,7 +61,7 @@ class PostgresInnsendingRepositoryTest {
                     valgtSakId = DBTestHelper.dbSakId,
                 )
 
-            repository.oppdaterInnsending(innsending = endretInnsending, ctx = IkkeAktiv) shouldBe 1
+            repository.oppdaterInnsending(innsending = endretInnsending, ctx = IkkeAktiv)
             repository.hent(innsending.innsendingId).also {
                 it.person shouldBe dbTestPerson
                 it.journalpostId shouldBe innsending.journalpostId
@@ -83,8 +85,10 @@ class PostgresInnsendingRepositoryTest {
             val førsteInnsending = lagInnsending()
             val duplikat = lagInnsending()
 
-            repository.opprett(førsteInnsending, IkkeAktiv) shouldBe 1
-            repository.opprett(duplikat, IkkeAktiv) shouldBe 0
+            repository.opprett(førsteInnsending, IkkeAktiv)
+            shouldThrow<IllegalStateException> {
+                repository.opprett(duplikat, IkkeAktiv)
+            }
 
             repository.finnInnsendingerForPerson(dbTestPerson.ident) shouldBe listOf(førsteInnsending)
         }
@@ -95,7 +99,9 @@ class PostgresInnsendingRepositoryTest {
         DBTestHelper.withPerson { ds ->
             val repository = PostgresInnsendingRepository(DatabaseSession(ds))
 
-            repository.oppdaterInnsending(lagInnsending(), IkkeAktiv) shouldBe 0
+            shouldThrow<DataNotFoundException> {
+                repository.oppdaterInnsending(lagInnsending(), IkkeAktiv)
+            }
 
             repository.finnInnsendingerForPerson(dbTestPerson.ident) shouldBe emptyList()
         }

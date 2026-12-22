@@ -11,6 +11,7 @@ import no.nav.dagpenger.saksbehandling.OppgaveMediator
 import no.nav.dagpenger.saksbehandling.Sak
 import no.nav.dagpenger.saksbehandling.Saksbehandler
 import no.nav.dagpenger.saksbehandling.db.Transaksjoner
+import no.nav.dagpenger.saksbehandling.db.Transaksjonskontekst
 import no.nav.dagpenger.saksbehandling.db.innsending.InnsendingRepository
 import no.nav.dagpenger.saksbehandling.db.person.PersonMediator
 import no.nav.dagpenger.saksbehandling.hendelser.BehandlingAvbruttHendelse
@@ -79,7 +80,7 @@ class InnsendingMediator(
                     utløstAv = HendelseBehandler.Intern.Innsending,
                 )
             transaksjoner.transaksjon { ctx ->
-                innsendingRepository.lagre(innsending, ctx)
+                innsendingRepository.opprett(innsending, ctx)
                 sakMediator.knyttEttersendingTilSammeSakSomSøknad(
                     behandling = behandling,
                     hendelse = hendelse,
@@ -123,7 +124,7 @@ class InnsendingMediator(
             )
 
         transaksjoner.transaksjon { ctx ->
-            innsendingRepository.lagre(innsending, ctx)
+            innsendingRepository.opprett(innsending, ctx)
             sakMediator.knyttBehandlingTilSak(
                 behandling = behandling,
                 hendelse = hendelse,
@@ -142,7 +143,10 @@ class InnsendingMediator(
     suspend fun ferdigstill(hendelse: FerdigstillInnsendingHendelse) {
         val innsending = hentInnsending(innsendingId = hendelse.innsendingId, saksbehandler = hendelse.utførtAv)
         innsending.startFerdigstilling(hendelse)
-        innsendingRepository.lagre(innsending)
+        innsendingRepository.oppdaterInnsending(
+            innsending = innsending,
+            ctx = Transaksjonskontekst.IkkeAktiv
+        )
 
         val innsendingFerdigstiltHendelse =
             innsendingBehandler.utførAksjon(innsending = innsending, hendelse = hendelse)
@@ -156,7 +160,10 @@ class InnsendingMediator(
                 valgtSakId = valgtSakId,
             )
         }
-        innsendingRepository.lagre(innsending)
+        innsendingRepository.oppdaterInnsending(
+            innsending = innsending,
+            ctx = Transaksjonskontekst.IkkeAktiv
+        )
         publiserInnsendingFerdigstiltHendelse(hendelse, innsending)
     }
 
@@ -190,7 +197,7 @@ class InnsendingMediator(
             }?.let { innsending ->
                 innsending.automatiskFerdigstill(hendelse)
                 transaksjoner.transaksjon { ctx ->
-                    innsendingRepository.lagre(innsending, ctx)
+                    innsendingRepository.oppdaterInnsending(innsending, ctx)
                     oppgaveMediator.avbrytOppgave(
                         hendelse =
                             BehandlingAvbruttHendelse(

@@ -18,10 +18,10 @@ interface InnsendingRepository {
     fun oppdaterInnsending(
         innsending: Innsending,
         ctx: Transaksjonskontekst,
-    ): Int
+    )
 
     fun opprett(
         innsending: Innsending,
         ctx: Transaksjonskontekst,
-    ): Int
+    )
 }
