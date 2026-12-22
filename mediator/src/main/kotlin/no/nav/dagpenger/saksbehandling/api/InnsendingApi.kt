@@ -6,6 +6,7 @@ import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
+import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import no.nav.dagpenger.saksbehandling.Sak
@@ -15,10 +16,13 @@ import no.nav.dagpenger.saksbehandling.api.models.BehandlingTypeDTO
 import no.nav.dagpenger.saksbehandling.api.models.BehandlingVariantDTO
 import no.nav.dagpenger.saksbehandling.api.models.FerdigstillInnsendingRequestDTO
 import no.nav.dagpenger.saksbehandling.api.models.InnsendingDTO
+import no.nav.dagpenger.saksbehandling.api.models.OpprettInnsendingRequestDTO
+import no.nav.dagpenger.saksbehandling.api.models.OpprettInnsendingResponseDTO
 import no.nav.dagpenger.saksbehandling.api.models.TynnBehandlingDTO
 import no.nav.dagpenger.saksbehandling.api.models.TynnSakDTO
 import no.nav.dagpenger.saksbehandling.audit.Auditlogg
 import no.nav.dagpenger.saksbehandling.hendelser.FerdigstillInnsendingHendelse
+import no.nav.dagpenger.saksbehandling.hendelser.Kategori
 import no.nav.dagpenger.saksbehandling.innsending.Aksjon
 import no.nav.dagpenger.saksbehandling.innsending.Aksjon.Avslutt
 import no.nav.dagpenger.saksbehandling.innsending.Innsending
@@ -32,6 +36,38 @@ fun Route.innsendingApi(
     applicationCallParser: ApplicationCallParser,
     auditlogg: Auditlogg,
 ) {
+    route("/innsending/opprett") {
+        authenticateSaksbehandler {
+            post {
+                val saksbehandler = applicationCallParser.saksbehandler(call)
+                val request = call.receive<OpprettInnsendingRequestDTO>()
+                val saksbehandlerToken = call.request.jwt()
+                val innsending =
+                    mediator
+                        .opprettManuelt(
+                            journalpostId = request.journalpostId,
+                            ident = request.ident,
+                            sakId = request.sakId,
+                            kategori = Kategori.valueOf(request.kategori.name),
+                            saksbehandler = saksbehandler,
+                            saksbehandlerToken = saksbehandlerToken,
+                        )
+
+                auditlogg.opprett(
+                    melding = "Opprettet innsending manuelt med id ${innsending.innsendingId}",
+                    ident = innsending.person.ident,
+                    saksbehandler = saksbehandler.navIdent,
+                )
+                call.respond(
+                    status = HttpStatusCode.Created,
+                    message =
+                        OpprettInnsendingResponseDTO(
+                            innsendingId = innsending.innsendingId,
+                        ),
+                )
+            }
+        }
+    }
     route("innsending/{behandlingId}") {
         authenticateSaksbehandlerEllerLes {
             get {

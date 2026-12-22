@@ -18,7 +18,9 @@ import no.nav.dagpenger.saksbehandling.hendelser.BehandlingAvbruttHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.BehandlingOpprettetForSøknadHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.FerdigstillInnsendingHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.InnsendingMottattHendelse
+import no.nav.dagpenger.saksbehandling.hendelser.Kategori
 import no.nav.dagpenger.saksbehandling.hendelser.KlageMottattHendelse
+import no.nav.dagpenger.saksbehandling.journalpost.JournalpostOppslag
 import no.nav.dagpenger.saksbehandling.sak.SakMediator
 import java.util.UUID
 
@@ -41,6 +43,7 @@ class InnsendingMediator(
     private val innsendingBehandler: InnsendingBehandler,
     private val transaksjoner: Transaksjoner,
     private val rapidsConnection: RapidsConnection,
+    private val journalpostOppslag: JournalpostOppslag,
 ) {
     fun taImotInnsending(hendelse: InnsendingMottattHendelse): HåndterInnsendingResultat {
         val sisteSakId = sakMediator.finnSisteDagpengeSakId(hendelse.ident)
@@ -59,6 +62,73 @@ class InnsendingMediator(
         return when (sisteSakId) {
             null -> HåndterInnsendingResultat.UhåndtertInnsending
             else -> HåndterInnsendingResultat.HåndtertInnsending(sisteSakId)
+        }
+    }
+
+    suspend fun opprettManuelt(
+        journalpostId: String,
+        ident: String,
+        sakId: UUID,
+        kategori: Kategori,
+        saksbehandler: Saksbehandler,
+        saksbehandlerToken: String,
+    ): Innsending {
+        val person =
+            personMediator.hentPerson(
+                ident = ident,
+                saksbehandler = saksbehandler,
+            )
+
+        val journalpost =
+            journalpostOppslag.hentInnkommendeDagpengerJournalpostForIdent(
+                journalpostId = journalpostId,
+                ident = ident,
+                saksbehandlerToken = saksbehandlerToken,
+            )
+        val innsending =
+            Innsending(
+                person = person,
+                journalpostId = journalpostId,
+                mottatt = journalpost.mottattTidspunkt,
+                skjemaKode = journalpost.skjemaKode,
+                kategori = kategori,
+                valgtSakId = sakId,
+            )
+
+        val innsendingMottattHendelse =
+            InnsendingMottattHendelse(
+                ident = ident,
+                journalpostId = journalpostId,
+                registrertTidspunkt = journalpost.mottattTidspunkt,
+                søknadId = null,
+                skjemaKode = journalpost.skjemaKode,
+                kategori = kategori,
+                utførtAv = saksbehandler,
+            )
+
+        val behandling =
+            Behandling(
+                behandlingId = innsending.innsendingId,
+                opprettet = innsending.mottatt,
+                hendelse = innsendingMottattHendelse,
+                utløstAv = HendelseBehandler.Intern.Innsending,
+            )
+
+        return transaksjoner.transaksjon { ctx ->
+            innsendingRepository.opprett(innsending, ctx)
+            sakMediator.knyttBehandlingTilSak(
+                behandling = behandling,
+                hendelse = innsendingMottattHendelse,
+                sakId = sakId,
+                ctx = ctx,
+            )
+            oppgaveMediator.lagOppgaveForInnsendingBehandling(
+                innsendingMottattHendelse = innsendingMottattHendelse,
+                behandling = behandling,
+                person = person,
+                ctx = ctx,
+            )
+            innsending
         }
     }
 
@@ -145,7 +215,7 @@ class InnsendingMediator(
         innsending.startFerdigstilling(hendelse)
         innsendingRepository.oppdaterInnsending(
             innsending = innsending,
-            ctx = Transaksjonskontekst.IkkeAktiv
+            ctx = Transaksjonskontekst.IkkeAktiv,
         )
 
         val innsendingFerdigstiltHendelse =
@@ -162,7 +232,7 @@ class InnsendingMediator(
         }
         innsendingRepository.oppdaterInnsending(
             innsending = innsending,
-            ctx = Transaksjonskontekst.IkkeAktiv
+            ctx = Transaksjonskontekst.IkkeAktiv,
         )
         publiserInnsendingFerdigstiltHendelse(hendelse, innsending)
     }

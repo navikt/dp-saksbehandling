@@ -184,7 +184,36 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/HttpProblem'
-
+  /innsending/opprett:
+    post:
+      summary: Opprett innsending
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpprettInnsendingRequest'
+      responses:
+        '201':
+          description: Innsending opprettet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpprettInnsendingResponse'
+        '400':
+          description: Ugyldig forespørsel
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpProblem'
+        default:
+          description: Feil
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpProblem'
+      security:
+        - azureAd: [ ]
   /innsending/{behandlingId}/ferdigstill:
     put:
       summary: Ferdigstill innsending for en gitt id
@@ -420,6 +449,7 @@ paths:
             type: string
             enum:
               - opprettet
+              - personident
               - utlostAv
               - status
               - saksbehandler
@@ -1102,7 +1132,7 @@ paths:
             schema:
               $ref: '#/components/schemas/OpprettKlage'
       responses:
-        '200':
+        '201':
           description: Vellykket oppretting av klage og tilhørende oppgave
           content:
             application/json:
@@ -1421,6 +1451,7 @@ paths:
         - azureAd: [ ]
         - azureAdLes: [ ]
       summary: Hent oppgave basert på behandlingId
+      description: Gjeldende arbeidsnotat returneres bare til saksbehandlere.
       parameters:
         - in: path
           name: behandlingId
@@ -3097,6 +3128,39 @@ components:
         - utfall
         - journalpostIder
 
+    InnsendingKategori:
+      type: string
+      enum:
+        - NY_SØKNAD
+        - GJENOPPTAK
+        - GENERELL
+        - UTDANNING
+        - ETABLERING
+        - KLAGE
+        - ANKE
+        - KLAGE_FORSKUDD
+        - ETTERSENDING
+        - UKJENT_SKJEMA_KODE
+        - UTEN_BRUKER
+
+    OpprettInnsendingRequest:
+      type: object
+      properties:
+        ident:
+          type: string
+        sakId:
+          type: string
+          format: uuid
+        journalpostId:
+          type: string
+        kategori:
+          $ref: '#/components/schemas/InnsendingKategori'
+      required:
+        - ident
+        - sakId
+        - journalpostId
+        - kategori
+
     FerdigstillInnsendingRequest:
       type: object
       properties:
@@ -3243,6 +3307,16 @@ components:
           description: Frist for oppgaven (YYYY-MM-DD). Oppgaven settes på vent til denne dato.
       required:
         - tittel
+
+    OpprettInnsendingResponse:
+      type: object
+      properties:
+        innsendingId:
+          type: string
+          format: uuid
+          description: ID til den opprettede Innsendingen
+      required:
+        - innsendingId
 
     OpprettOppfolgingResponse:
       type: object

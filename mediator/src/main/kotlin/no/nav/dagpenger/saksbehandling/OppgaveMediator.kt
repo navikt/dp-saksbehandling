@@ -525,18 +525,24 @@ class OppgaveMediator(
     internal fun hentOppgaveMedArbeidsnotat(
         oppgaveId: UUID,
         saksbehandler: Saksbehandler,
-    ): OppgaveMedArbeidsnotat {
-        val oppgave = hentOppgave(oppgaveId, saksbehandler)
+    ): OppgaveMedArbeidsnotat = hentOppgave(oppgaveId, saksbehandler).medArbeidsnotat(saksbehandler)
+
+    internal fun hentOppgaveMedArbeidsnotatForBehandling(
+        behandlingId: UUID,
+        saksbehandler: Saksbehandler,
+    ): OppgaveMedArbeidsnotat = hentOppgaveForBehandling(behandlingId, saksbehandler).medArbeidsnotat(saksbehandler)
+
+    private fun Oppgave.medArbeidsnotat(saksbehandler: Saksbehandler): OppgaveMedArbeidsnotat {
         val arbeidsnotat =
             if (TilgangType.SAKSBEHANDLER in saksbehandler.tilganger) {
                 Arbeidsnotat(
-                    kanRedigeres = oppgave.kanRedigereArbeidsnotat(),
+                    kanRedigeres = kanRedigereArbeidsnotat(),
                     gjeldendeVersjon = oppgaveRepository.hentGjeldendeArbeidsnotatversjon(oppgaveId),
                 )
             } else {
                 null
             }
-        return OppgaveMedArbeidsnotat(oppgave, arbeidsnotat)
+        return OppgaveMedArbeidsnotat(this, arbeidsnotat)
     }
 
     internal fun lagreArbeidsnotat(

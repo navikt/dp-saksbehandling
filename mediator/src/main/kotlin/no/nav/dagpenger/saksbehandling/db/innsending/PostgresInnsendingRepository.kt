@@ -15,80 +15,6 @@ class PostgresInnsendingRepository(
 ) : InnsendingRepository {
     private val personRepository = PostgresPersonRepository(databaseSession)
 
-    override fun lagre(
-        innsending: Innsending,
-        ctx: Transaksjonskontekst,
-    ) {
-        databaseSession.inContext(ctx) {
-            val innsendingResultat = innsending.innsendingResultat()
-            session.run(
-                queryOf(
-                    //language=PostgreSQL
-                    statement =
-                        """
-                        INSERT INTO innsending_v1 (
-                            id, 
-                            person_id, 
-                            journalpost_id, 
-                            skjema_kode, 
-                            kategori, 
-                            mottatt, 
-                            soknad_id, 
-                            vurdering, 
-                            tilstand, 
-                            resultat_type, 
-                            resultat_behandling_id,
-                            valgt_sak_id
-                        )
-                        VALUES (
-                            :id, 
-                            :person_id, 
-                            :journalpost_id, 
-                            :skjema_kode, 
-                            :kategori, 
-                            :mottatt, 
-                            :soknad_id, 
-                            :vurdering, 
-                            :tilstand, 
-                            :resultat_type, 
-                            :resultat_behandling_id,
-                            :valgt_sak_id
-                        )
-                        ON CONFLICT (id) 
-                        DO UPDATE 
-                        SET vurdering = :vurdering ,
-                         tilstand = :tilstand ,
-                         resultat_type = :resultat_type ,
-                         resultat_behandling_id = :resultat_behandling_id,
-                         valgt_sak_id = :valgt_sak_id
-                        """.trimIndent(),
-                    paramMap =
-                        mapOf(
-                            "id" to innsending.innsendingId,
-                            "person_id" to innsending.person.id,
-                            "journalpost_id" to innsending.journalpostId,
-                            "skjema_kode" to innsending.skjemaKode,
-                            "kategori" to innsending.kategori.name,
-                            "mottatt" to innsending.mottatt,
-                            "soknad_id" to innsending.søknadId,
-                            "vurdering" to innsending.vurdering(),
-                            "tilstand" to innsending.tilstand(),
-                            "valgt_sak_id" to innsending.valgtSakId(),
-                            "resultat_type" to innsendingResultat?.javaClass?.simpleName,
-                            "resultat_behandling_id" to
-                                    when (innsendingResultat) {
-                                        Innsending.InnsendingResultat.Ingen -> null
-                                        is Innsending.InnsendingResultat.Klage -> innsendingResultat.behandlingId
-                                        is Innsending.InnsendingResultat.RettTilDagpenger -> innsendingResultat.behandlingId
-                                        is Innsending.InnsendingResultat.Oppfølging -> innsendingResultat.behandlingId
-                                        null -> null
-                                    },
-                        ),
-                ).asUpdate,
-            )
-        }
-    }
-
     override fun hent(innsendingId: UUID): Innsending =
         finnInnsending(innsendingId)
             ?: throw DataNotFoundException("Kan ikke finne innsending med id $innsendingId")
@@ -129,10 +55,10 @@ class PostgresInnsendingRepository(
     override fun oppdaterInnsending(
         innsending: Innsending,
         ctx: Transaksjonskontekst,
-    ) =
-        databaseSession.inContext(ctx) {
-            val innsendingResultat = innsending.innsendingResultat()
-            session.run(
+    ) = databaseSession.inContext(ctx) {
+        val innsendingResultat = innsending.innsendingResultat()
+        session
+            .run(
                 queryOf(
                     //language=PostgreSQL
                     statement =
@@ -153,13 +79,13 @@ class PostgresInnsendingRepository(
                             "valgt_sak_id" to innsending.valgtSakId(),
                             "resultat_type" to innsendingResultat?.javaClass?.simpleName,
                             "resultat_behandling_id" to
-                                    when (innsendingResultat) {
-                                        Innsending.InnsendingResultat.Ingen -> null
-                                        is Innsending.InnsendingResultat.Klage -> innsendingResultat.behandlingId
-                                        is Innsending.InnsendingResultat.RettTilDagpenger -> innsendingResultat.behandlingId
-                                        is Innsending.InnsendingResultat.Oppfølging -> innsendingResultat.behandlingId
-                                        null -> null
-                                    },
+                                when (innsendingResultat) {
+                                    Innsending.InnsendingResultat.Ingen -> null
+                                    is Innsending.InnsendingResultat.Klage -> innsendingResultat.behandlingId
+                                    is Innsending.InnsendingResultat.RettTilDagpenger -> innsendingResultat.behandlingId
+                                    is Innsending.InnsendingResultat.Oppfølging -> innsendingResultat.behandlingId
+                                    null -> null
+                                },
                         ),
                 ).asUpdate,
             ).let {
@@ -167,13 +93,13 @@ class PostgresInnsendingRepository(
                     throw DataNotFoundException("Fant ikke innsending med ${innsending.innsendingId} for oppdatering")
                 }
             }
-        }
+    }
 
     override fun opprett(
         innsending: Innsending,
         ctx: Transaksjonskontekst,
-    ) =
-        databaseSession.inContext(ctx) {
+    ) = databaseSession
+        .inContext(ctx) {
             val innsendingResultat = innsending.innsendingResultat()
             session.run(
                 queryOf(
@@ -225,13 +151,13 @@ class PostgresInnsendingRepository(
                             "valgt_sak_id" to innsending.valgtSakId(),
                             "resultat_type" to innsendingResultat?.javaClass?.simpleName,
                             "resultat_behandling_id" to
-                                    when (innsendingResultat) {
-                                        Innsending.InnsendingResultat.Ingen -> null
-                                        is Innsending.InnsendingResultat.Klage -> innsendingResultat.behandlingId
-                                        is Innsending.InnsendingResultat.RettTilDagpenger -> innsendingResultat.behandlingId
-                                        is Innsending.InnsendingResultat.Oppfølging -> innsendingResultat.behandlingId
-                                        null -> null
-                                    },
+                                when (innsendingResultat) {
+                                    Innsending.InnsendingResultat.Ingen -> null
+                                    is Innsending.InnsendingResultat.Klage -> innsendingResultat.behandlingId
+                                    is Innsending.InnsendingResultat.RettTilDagpenger -> innsendingResultat.behandlingId
+                                    is Innsending.InnsendingResultat.Oppfølging -> innsendingResultat.behandlingId
+                                    null -> null
+                                },
                         ),
                 ).asUpdate,
             )
@@ -239,7 +165,7 @@ class PostgresInnsendingRepository(
             if (it != 1) {
                 throw IllegalStateException(
                     "Kunne ikke opprette innsending med ${innsending.innsendingId}.  " +
-                            "En innsending med journalpost: ${innsending.journalpostId} finnes allerede."
+                        "En innsending med journalpost: ${innsending.journalpostId} finnes allerede.",
                 )
             }
         }

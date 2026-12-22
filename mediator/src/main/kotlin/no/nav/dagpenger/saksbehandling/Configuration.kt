@@ -67,6 +67,19 @@ object Configuration {
 
     val journalpostTokenProvider = { clientCredentialsTokenProvider(dpMottakApiScope) }
 
+    val safUrl: String by lazy {
+        properties[Key("SAF_URL", stringType)]
+    }
+    val safTokenProvider: (String) -> String by lazy {
+        val safScope = properties[Key("SAF_SCOPE", stringType)]
+
+        { token: String ->
+            val accessToken = azureAdClient.onBehalfOf(token, safScope).access_token
+            requireNotNull(accessToken) { "Failed to get saf access token" }
+            accessToken
+        }
+    }
+
     val skjermingApiUrl: String = properties[Key("SKJERMING_API_URL", stringType)]
     val skjermingApiScope: String = properties[Key("SKJERMING_API_SCOPE", stringType)]
     val skjermingPersonStatusTopic: String = properties[Key("SKJERMING_TOPIC", stringType)]

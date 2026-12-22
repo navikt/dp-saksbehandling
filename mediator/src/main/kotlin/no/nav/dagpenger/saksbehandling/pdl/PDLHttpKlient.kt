@@ -12,6 +12,7 @@ import io.ktor.serialization.jackson3.jackson
 import io.prometheus.metrics.model.registry.PrometheusRegistry
 import kotlinx.coroutines.CancellationException
 import no.nav.dagpenger.ktor.client.metrics.PrometheusMetricsPlugin
+import no.nav.dagpenger.pdl.PDLIdent
 import no.nav.dagpenger.pdl.PDLPerson
 import no.nav.dagpenger.pdl.PDLPerson.AdressebeskyttelseGradering.FORTROLIG
 import no.nav.dagpenger.pdl.PDLPerson.AdressebeskyttelseGradering.STRENGT_FORTROLIG
@@ -72,6 +73,22 @@ internal class PDLHttpKlient(
                 )
             }
 
+    override suspend fun identer(ident: String): Result<List<PDLIdent>> =
+        runCatching {
+            hentPersonClient
+                .hentIdenter(
+                    ident = ident,
+                    grupper =
+                        listOf(
+                            "AKTORID",
+                            "FOLKEREGISTERIDENT",
+                            "NPID",
+                        ),
+                    historikk = true,
+                    headersMap = headersMap(),
+                ).identer
+        }
+
     private fun PDLPerson.adresseBeskyttelseGradering() =
         when (this.adresseBeskyttelse) {
             FORTROLIG -> AdressebeskyttelseGradering.FORTROLIG
@@ -79,6 +96,14 @@ internal class PDLHttpKlient(
             STRENGT_FORTROLIG_UTLAND -> AdressebeskyttelseGradering.STRENGT_FORTROLIG_UTLAND
             UGRADERT -> AdressebeskyttelseGradering.UGRADERT
         }
+
+    private fun headersMap() =
+        mapOf(
+            HttpHeaders.Authorization to "Bearer ${tokenSupplier.invoke()}",
+            // https://behandlingskatalog.intern.nav.no/process/purpose/DAGPENGER/486f1672-52ed-46fb-8d64-bda906ec1bc9
+            "behandlingsnummer" to "B286",
+            "TEMA" to "DAG",
+        )
 
     private suspend fun hentPerson(ident: String): Result<PDLPerson> =
         kotlin

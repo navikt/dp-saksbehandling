@@ -34,6 +34,7 @@ data class Søkefilter(
 ) {
     enum class Sorteringsfelt {
         OPPRETTET,
+        PERSONIDENT,
         UTLOST_AV,
         STATUS,
         SAKSBEHANDLER,
@@ -46,6 +47,7 @@ data class Søkefilter(
         companion object {
             fun fra(verdi: String?): Sorteringsfelt =
                 when (verdi?.trim()?.lowercase()) {
+                    "personident" -> PERSONIDENT
                     "utlostav" -> UTLOST_AV
                     "status" -> STATUS
                     "saksbehandler" -> SAKSBEHANDLER
@@ -160,6 +162,7 @@ data class TildelNesteOppgaveFilter(
 
     enum class Sorteringsfelt {
         OPPRETTET,
+        PERSONIDENT,
         UTLOST_AV,
         STATUS,
         SAKSBEHANDLER,
@@ -172,6 +175,7 @@ data class TildelNesteOppgaveFilter(
         companion object {
             fun fra(verdi: String?): Sorteringsfelt =
                 when (verdi?.trim()?.lowercase()) {
+                    "personident" -> PERSONIDENT
                     "utlostav" -> UTLOST_AV
                     "status" -> STATUS
                     "saksbehandler" -> SAKSBEHANDLER

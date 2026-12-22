@@ -6,6 +6,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -20,21 +21,27 @@ import io.mockk.slot
 import no.nav.dagpenger.aktivitetslogg.AuditOperasjon
 import no.nav.dagpenger.saksbehandling.Configuration
 import no.nav.dagpenger.saksbehandling.Sak
+import no.nav.dagpenger.saksbehandling.Saksbehandler
 import no.nav.dagpenger.saksbehandling.TestHelper
 import no.nav.dagpenger.saksbehandling.TestHelper.ISO_TIMESTAMP
+import no.nav.dagpenger.saksbehandling.TilgangType.SAKSBEHANDLER
 import no.nav.dagpenger.saksbehandling.UUIDv7
 import no.nav.dagpenger.saksbehandling.api.MockAzure.Companion.autentisert
+import no.nav.dagpenger.saksbehandling.api.MockAzure.Companion.gyldigSaksbehandlerToken
 import no.nav.dagpenger.saksbehandling.api.MockAzure.Companion.gyldigTokenForADGruppe
 import no.nav.dagpenger.saksbehandling.audit.Auditlogg
 import no.nav.dagpenger.saksbehandling.audit.TestAuditlogg
 import no.nav.dagpenger.saksbehandling.hendelser.FerdigstillInnsendingHendelse
+import no.nav.dagpenger.saksbehandling.hendelser.Kategori
 import no.nav.dagpenger.saksbehandling.innsending.Aksjon
 import no.nav.dagpenger.saksbehandling.innsending.Innsending
 import no.nav.dagpenger.saksbehandling.innsending.InnsendingMediator
+import okhttp3.internal.dns.DnsMessage.Companion.response
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import java.util.UUID
 import java.util.stream.Stream
 
 class InnsendingApiTest {
@@ -59,6 +66,14 @@ class InnsendingApiTest {
         withInnsendingApi(innsendingMediator) {
             client.get("innsending/$innsendingId").status shouldBe HttpStatusCode.Unauthorized
             client
+                .post("innsending/opprett") {
+                    headers[HttpHeaders.ContentType] = "application/json"
+                    //language=json
+                    setBody("""{ "tullebody": "tull" }""".trimIndent())
+                }.let { response ->
+                    response.status shouldBe HttpStatusCode.Unauthorized
+                }
+            client
                 .put("innsending/$innsendingId/ferdigstill") {
                     headers[HttpHeaders.ContentType] = "application/json"
                     //language=json
@@ -67,6 +82,72 @@ class InnsendingApiTest {
                     response.status shouldBe HttpStatusCode.Unauthorized
                 }
         }
+    }
+
+    @Test
+    fun `Skal opprette og auditlogge en manuell innsending`() {
+        val testInnsending = TestHelper.lagInnsending(innsendingId)
+        val auditlogg = TestAuditlogg()
+        val sakId = UUID.randomUUID()
+        val journalPostId = "123"
+        val ident = "12345612345"
+        val kategori = "NY_SØKNAD"
+        val saksbehandler =
+            Saksbehandler(
+                navIdent = "saksbehandler",
+                grupper = setOf("SaksbehandlerADGruppe"),
+                tilganger = setOf(SAKSBEHANDLER),
+            )
+        val saksbehandlerToken =
+            gyldigSaksbehandlerToken(
+                navIdent = saksbehandler.navIdent,
+            )
+        val innsendingMediator =
+            mockk<InnsendingMediator>().also {
+                coEvery {
+                    it.opprettManuelt(
+                        journalpostId = journalPostId,
+                        ident = ident,
+                        sakId = sakId,
+                        kategori = Kategori.valueOf(kategori),
+                        saksbehandler = saksbehandler,
+                        saksbehandlerToken = saksbehandlerToken,
+                    )
+                } returns testInnsending
+            }
+
+        withInnsendingApi(innsendingMediator, auditlogg) {
+            //language=Json
+            client
+                .post("innsending/opprett") {
+                    autentisert(token = saksbehandlerToken)
+                    this.header(HttpHeaders.ContentType, "application/json")
+                    this.header(HttpHeaders.Accept, "application/json")
+                    setBody(
+                        """
+                        {
+                          "ident": "$ident",
+                          "sakId": "$sakId",
+                          "journalpostId": "$journalPostId",
+                          "kategori": "$kategori"
+                        }
+                        """.trimIndent(),
+                    )
+                }.let { response ->
+                    response.status shouldBe HttpStatusCode.Created
+                    response.bodyAsText() shouldEqualSpecifiedJson
+                        """
+                        {
+                          "innsendingId": "${testInnsending.innsendingId}"
+                        }
+                        """.trimIndent()
+                }
+        }
+        val hendelse = auditlogg.hendelser.single()
+        hendelse.operasjon shouldBe AuditOperasjon.CREATE
+        hendelse.melding shouldBe "Opprettet innsending manuelt med id $innsendingId"
+        hendelse.ident shouldBe testInnsending.person.ident
+        hendelse.saksbehandler shouldBe saksbehandler.navIdent
     }
 
     @ParameterizedTest
