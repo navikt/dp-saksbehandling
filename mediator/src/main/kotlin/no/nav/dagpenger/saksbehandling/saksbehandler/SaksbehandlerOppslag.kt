@@ -29,6 +29,8 @@ import java.util.concurrent.TimeUnit
 private val sikkerlogg = KotlinLogging.logger("tjenestekall")
 private val logger = KotlinLogging.logger { }
 
+private class SaksbehandlerIkkeFunnet : NoSuchElementException("Fant ikke saksbehandler")
+
 interface SaksbehandlerOppslag {
     suspend fun hentSaksbehandler(navIdent: String): BehandlerDTO
 
@@ -60,7 +62,7 @@ internal class CachedSaksbehandlerOppslag(
     private val saksbehandlerOppslag: SaksbehandlerOppslag,
     registry: PrometheusRegistry = PrometheusRegistry.defaultRegistry,
 ) : SaksbehandlerOppslag {
-    private val cache: CoroutineCache<String, BehandlerDTO> =
+    private val cache: CoroutineCache<String, Oppslagsresultat> =
         Caffeine
             .newBuilder()
             .maximumSize(500)
@@ -71,17 +73,31 @@ internal class CachedSaksbehandlerOppslag(
 
     override suspend fun hentSaksbehandler(navIdent: String): BehandlerDTO {
         var treff = true
-        return cache
-            .get(navIdent) {
+        val resultat =
+            cache.get(navIdent) {
                 treff = false
-                saksbehandlerOppslag.hentSaksbehandler(navIdent)
-            }.also {
-                sikkerlogg.info { "Hentet saksbehandler: $it" }
-                when (treff) {
-                    true -> counter.hit()
-                    false -> counter.miss()
+                try {
+                    Oppslagsresultat.Funnet(saksbehandlerOppslag.hentSaksbehandler(navIdent))
+                } catch (_: SaksbehandlerIkkeFunnet) {
+                    Oppslagsresultat.IkkeFunnet
                 }
             }
+        when (treff) {
+            true -> counter.hit()
+            false -> counter.miss()
+        }
+        return when (resultat) {
+            is Oppslagsresultat.Funnet -> resultat.behandler.also { sikkerlogg.info { "Hentet saksbehandler: $it" } }
+            Oppslagsresultat.IkkeFunnet -> throw SaksbehandlerIkkeFunnet()
+        }
+    }
+
+    private sealed interface Oppslagsresultat {
+        data class Funnet(
+            val behandler: BehandlerDTO,
+        ) : Oppslagsresultat
+
+        data object IkkeFunnet : Oppslagsresultat
     }
 
     private fun Counter.hit() = this.labelValues("hit").inc()
@@ -123,7 +139,7 @@ internal class SaksbehandlerOppslagImpl(
         coroutineScope {
             sikkerlogg.info { "Henter saksbehandler for navIdent: $navIdent" }
             val timer = histogram.startTimer()
-            val user =
+            val users =
                 httpClient
                     .get(urlString = "$msGraphBaseUrl/v1.0/users") {
                         parameter("\$count", true)
@@ -133,7 +149,9 @@ internal class SaksbehandlerOppslagImpl(
                         header("ConsistencyLevel", "eventual")
                     }.body<UserResponse>()
                     .value
-                    .single()
+
+            if (users.isEmpty()) throw SaksbehandlerIkkeFunnet()
+            val user = users.single()
 
             val enhetsNr = user.streetAddress
             val enhet =
