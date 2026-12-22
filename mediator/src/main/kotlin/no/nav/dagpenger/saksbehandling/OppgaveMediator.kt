@@ -522,6 +522,63 @@ class OppgaveMediator(
             oppgaveRepository.lagreNotatFor(oppgave)
         }
 
+    internal fun hentOppgaveMedArbeidsnotat(
+        oppgaveId: UUID,
+        saksbehandler: Saksbehandler,
+    ): OppgaveMedArbeidsnotat {
+        val oppgave = hentOppgave(oppgaveId, saksbehandler)
+        val arbeidsnotat =
+            if (TilgangType.SAKSBEHANDLER in saksbehandler.tilganger) {
+                Arbeidsnotat(
+                    kanRedigeres = oppgave.kanRedigereArbeidsnotat(),
+                    gjeldendeVersjon = oppgaveRepository.hentGjeldendeArbeidsnotatversjon(oppgaveId),
+                )
+            } else {
+                null
+            }
+        return OppgaveMedArbeidsnotat(oppgave, arbeidsnotat)
+    }
+
+    internal fun lagreArbeidsnotat(
+        oppgaveId: UUID,
+        saksbehandler: Saksbehandler,
+        forventetVersjon: Int,
+        tekst: String,
+    ): Arbeidsnotatversjon {
+        require(forventetVersjon in 0 until Int.MAX_VALUE) { "Ugyldig versjon av arbeidsnotatet" }
+        require(tekst.isNotBlank() && '\u0000' !in tekst) {
+            "Arbeidsnotatet kan ikke være tomt eller inneholde nulltegn"
+        }
+
+        return transaksjoner.transaksjon { ctx ->
+            val oppgave = oppgaveRepository.hentOppgaveForOppdatering(oppgaveId, ctx, lockTimeout = 5.seconds)
+            oppgave.tilgangskontrollPerson(saksbehandler)
+            if (oppgave.kanRedigereArbeidsnotat()) {
+                oppgaveRepository.leggTilArbeidsnotatversjon(oppgaveId, forventetVersjon, tekst, saksbehandler.navIdent, ctx)
+            } else {
+                throw Arbeidsnotatkonflikt("Oppgaven er ikke aktiv")
+            }
+        } ?: throw Arbeidsnotatkonflikt("Arbeidsnotatet er endret siden du åpnet det")
+    }
+
+    private fun Oppgave.kanRedigereArbeidsnotat(): Boolean =
+        when (tilstand().type) {
+            Oppgave.Tilstand.Type.OPPRETTET,
+            Oppgave.Tilstand.Type.KLAR_TIL_BEHANDLING,
+            Oppgave.Tilstand.Type.UNDER_BEHANDLING,
+            Oppgave.Tilstand.Type.PAA_VENT,
+            Oppgave.Tilstand.Type.KLAR_TIL_KONTROLL,
+            Oppgave.Tilstand.Type.UNDER_KONTROLL,
+            Oppgave.Tilstand.Type.AVVENTER_LÅS_AV_BEHANDLING,
+            Oppgave.Tilstand.Type.AVVENTER_OPPLÅSING_AV_BEHANDLING,
+            -> true
+
+            Oppgave.Tilstand.Type.FERDIG_BEHANDLET,
+            Oppgave.Tilstand.Type.AVBRUTT,
+            Oppgave.Tilstand.Type.AVBRUTT_MASKINELT,
+            -> false
+        }
+
     fun slettNotat(slettNotatHendelse: SlettNotatHendelse): LocalDateTime {
         oppgaveRepository.hentOppgave(slettNotatHendelse.oppgaveId).let { oppgave ->
             oppgave.slettNotat(slettNotatHendelse)

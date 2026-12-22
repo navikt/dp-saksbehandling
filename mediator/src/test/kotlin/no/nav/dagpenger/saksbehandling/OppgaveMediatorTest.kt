@@ -15,6 +15,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
+import kotliquery.queryOf
 import no.nav.dagpenger.pdl.PDLPerson
 import no.nav.dagpenger.saksbehandling.AdressebeskyttelseGradering.UGRADERT
 import no.nav.dagpenger.saksbehandling.Emneknagg.AvbrytBehandling
@@ -589,6 +590,72 @@ OppgaveMediatorTest {
                     ),
             )
             oppgaveMediator.hentOppgave(oppgave.oppgaveId, testInspektør).tilstand().notat() shouldBe null
+        }
+    }
+
+    @Test
+    fun `Arbeidsnotat beholder versjonene når en annen saksbehandler redigerer og oppgaven avsluttes`() {
+        settOppOppgaveMediator { datasource, oppgaveMediator ->
+            val oppgave = datasource.lagTestoppgave(UNDER_BEHANDLING)
+            val oppgaveId = oppgave.oppgaveId
+            oppgave.behandlerIdent shouldBe saksbehandler.navIdent
+            val tomtArbeidsnotat = requireNotNull(oppgaveMediator.hentOppgaveMedArbeidsnotat(oppgaveId, testInspektør).arbeidsnotat)
+            tomtArbeidsnotat.kanRedigeres shouldBe true
+            tomtArbeidsnotat.gjeldendeVersjon shouldBe null
+
+            val førsteUtkast = "a".repeat(10_001)
+            oppgaveMediator.lagreArbeidsnotat(oppgaveId, saksbehandler, 0, førsteUtkast).versjon shouldBe 1
+            val oppdatert = oppgaveMediator.lagreArbeidsnotat(oppgaveId, testInspektør, 1, "Oppdatert utkast")
+            oppdatert.versjon shouldBe 2
+            oppdatert.opprettetAv shouldBe testInspektør.navIdent
+            shouldThrow<Arbeidsnotatkonflikt> {
+                oppgaveMediator.lagreArbeidsnotat(oppgaveId, saksbehandler, 1, "Utdatert redigering")
+            }
+
+            oppgaveMediator.avbrytOppgave(
+                BehandlingAvbruttHendelse(
+                    behandlingId = oppgave.behandling.behandlingId,
+                    behandletHendelseId = requireNotNull(oppgave.søknadId()).toString(),
+                    behandletHendelseType = "Søknad",
+                    ident = testIdent,
+                    årsak = "Avbrutt i test",
+                ),
+            )
+
+            val arbeidsnotat = requireNotNull(oppgaveMediator.hentOppgaveMedArbeidsnotat(oppgaveId, testInspektør).arbeidsnotat)
+            arbeidsnotat.kanRedigeres shouldBe false
+            arbeidsnotat.gjeldendeVersjon?.tekst shouldBe "Oppdatert utkast"
+            shouldThrow<Arbeidsnotatkonflikt> {
+                oppgaveMediator.lagreArbeidsnotat(oppgaveId, testInspektør, 2, "Redigering etter avslutning")
+            }
+            val lagredeVersjoner =
+                DatabaseSession(datasource).session { session ->
+                    session.run(
+                        queryOf(
+                            "SELECT tekst FROM arbeidsnotatversjon_v1 WHERE oppgave_id = ? ORDER BY versjon",
+                            oppgaveId,
+                        ).map { it.string("tekst") }.asList,
+                    )
+                }
+            lagredeVersjoner shouldBe listOf(førsteUtkast, "Oppdatert utkast")
+        }
+    }
+
+    @Test
+    fun `Inhabil saksbehandler kan ikke lese arbeidsnotat eller skrive en ny versjon`() {
+        settOppOppgaveMediator { datasource, oppgaveMediator ->
+            val oppgaveId = datasource.lagTestoppgave(UNDER_BEHANDLING).oppgaveId
+            oppgaveMediator.lagreArbeidsnotat(oppgaveId, saksbehandler, 0, "Et arbeidsnotat")
+            oppgaveMediator.fristillOppgave(
+                FjernOppgaveAnsvarHendelse(
+                    oppgaveId = oppgaveId,
+                    årsak = FjernOppgaveAnsvarÅrsak.INHABILITET,
+                    utførtAv = saksbehandler,
+                ),
+            )
+
+            shouldThrow<Inhabil> { oppgaveMediator.hentOppgaveMedArbeidsnotat(oppgaveId, saksbehandler) }
+            shouldThrow<Inhabil> { oppgaveMediator.lagreArbeidsnotat(oppgaveId, saksbehandler, 1, "Ikke tillatt") }
         }
     }
 

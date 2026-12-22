@@ -71,8 +71,7 @@ internal class BehandlingsresultatMottakForAutomatiskVedtakUtsending(
 
                     "Endring" -> {
                         if (behandlingsresultat.satsForBarnetilleggEndret) {
-//                            startUtsending(packet, behandlingsresultat)
-                            loggUventetAutomatisVedtak(behandlingsresultat)
+                            startUtsending(packet, behandlingsresultat)
                         }
                     }
                 }

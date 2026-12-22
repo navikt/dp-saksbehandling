@@ -516,6 +516,7 @@ paths:
         - azureAd: [ ]
         - azureAdLes: [ ]
       summary: Hent en oppgave ved hjelp av dens ID
+      description: Gjeldende arbeidsnotat returneres bare til saksbehandlere.
       parameters:
         - in: path
           name: oppgaveId
@@ -532,6 +533,42 @@ paths:
                 $ref: '#/components/schemas/Oppgave'
         '404':
           description: Oppgaven ble ikke funnet
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpProblem'
+        default:
+          description: Feil
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpProblem'
+
+  /oppgave/{oppgaveId}/arbeidsnotat:
+    parameters:
+      - in: path
+        name: oppgaveId
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      summary: Lagre en ny versjon av arbeidsnotatet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArbeidsnotatRequest'
+      responses:
+        '200':
+          description: Ny versjon lagret
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Arbeidsnotatversjon'
+        '409':
+          description: Oppgaven er avsluttet, eller arbeidsnotatet er endret siden det ble åpnet
           content:
             application/problem+json:
               schema:
@@ -1922,6 +1959,8 @@ components:
           $ref: '#/components/schemas/OppgaveTilstand'
         notat:
           $ref: '#/components/schemas/Notat'
+        arbeidsnotat:
+          $ref: '#/components/schemas/Arbeidsnotat'
         lovligeEndringer:
           $ref: '#/components/schemas/LovligeEndringer'
         soknadId:
@@ -2401,6 +2440,51 @@ components:
           description: Tidspunkt notat sist ble endret
       required:
         - sistEndretTidspunkt
+
+    Arbeidsnotat:
+      type: object
+      properties:
+        kanRedigeres:
+          type: boolean
+        gjeldendeVersjon:
+          $ref: '#/components/schemas/Arbeidsnotatversjon'
+      required:
+        - kanRedigeres
+
+    ArbeidsnotatRequest:
+      type: object
+      properties:
+        forventetVersjon:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 2147483646
+          description: Gjeldende versjon da notatet ble åpnet. Bruk 0 hvis det ikke finnes et notat.
+        tekst:
+          type: string
+          minLength: 1
+      required:
+        - forventetVersjon
+        - tekst
+
+    Arbeidsnotatversjon:
+      type: object
+      properties:
+        versjon:
+          type: integer
+          format: int32
+        tekst:
+          type: string
+        opprettetAv:
+          type: string
+        opprettet:
+          type: string
+          format: date-time
+      required:
+        - versjon
+        - tekst
+        - opprettetAv
+        - opprettet
 
     NotatRequest:
       type: object

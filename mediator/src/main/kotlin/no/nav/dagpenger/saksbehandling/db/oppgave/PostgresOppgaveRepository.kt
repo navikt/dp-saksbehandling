@@ -4,6 +4,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import kotliquery.Row
 import kotliquery.queryOf
 import no.nav.dagpenger.saksbehandling.AdressebeskyttelseGradering
+import no.nav.dagpenger.saksbehandling.Arbeidsnotatversjon
 import no.nav.dagpenger.saksbehandling.Behandling
 import no.nav.dagpenger.saksbehandling.HendelseBehandler
 import no.nav.dagpenger.saksbehandling.Notat
@@ -46,6 +47,7 @@ import no.nav.dagpenger.saksbehandling.hendelser.NesteOppgaveHendelse
 import no.nav.dagpenger.saksbehandling.serder.rehydrerHendelse
 import no.nav.dagpenger.saksbehandling.serder.tilJson
 import org.postgresql.util.PGobject
+import java.sql.SQLException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
@@ -522,6 +524,68 @@ class PostgresOppgaveRepository(
             slettNotat(tilstandsloggId)
         }
     }
+
+    override fun hentGjeldendeArbeidsnotatversjon(oppgaveId: UUID): Arbeidsnotatversjon? =
+        databaseSession.session { session ->
+            session.run(
+                queryOf(
+                    """
+                    SELECT versjon, tekst, skrevet_av, opprettet
+                    FROM arbeidsnotatversjon_v1
+                    WHERE oppgave_id = :oppgave_id
+                    ORDER BY versjon DESC
+                    LIMIT 1
+                    """.trimIndent(),
+                    mapOf("oppgave_id" to oppgaveId),
+                ).map { it.tilArbeidsnotatversjon() }.asSingle,
+            )
+        }
+
+    override fun leggTilArbeidsnotatversjon(
+        oppgaveId: UUID,
+        forventetVersjon: Int,
+        tekst: String,
+        opprettetAv: String,
+        ctx: Transaksjonskontekst.Aktiv,
+    ): Arbeidsnotatversjon? =
+        databaseSession.inContext(ctx) {
+            try {
+                session.run(
+                    queryOf(
+                        """
+                        INSERT INTO arbeidsnotatversjon_v1 (oppgave_id, versjon, tekst, skrevet_av)
+                        SELECT :oppgave_id, gjeldende.versjon + 1, :tekst, :skrevet_av
+                        FROM (
+                            SELECT COALESCE(MAX(versjon), 0) AS versjon
+                            FROM arbeidsnotatversjon_v1
+                            WHERE oppgave_id = :oppgave_id
+                        ) AS gjeldende
+                        WHERE gjeldende.versjon = :forventet_versjon
+                        ON CONFLICT (oppgave_id, versjon) DO NOTHING
+                        RETURNING versjon, tekst, skrevet_av, opprettet
+                        """.trimIndent(),
+                        mapOf(
+                            "oppgave_id" to oppgaveId,
+                            "tekst" to tekst,
+                            "skrevet_av" to opprettetAv,
+                            "forventet_versjon" to forventetVersjon,
+                        ),
+                    ).map { it.tilArbeidsnotatversjon() }.asSingle,
+                )
+            } catch (e: SQLException) {
+                // JDBC-feil kan inneholde parameterverdier.
+                logger.error { "Lagring av arbeidsnotat feilet. SQLSTATE: ${e.sqlState}" }
+                throw IllegalStateException("Kunne ikke lagre arbeidsnotatet")
+            }
+        }
+
+    private fun Row.tilArbeidsnotatversjon() =
+        Arbeidsnotatversjon(
+            versjon = int("versjon"),
+            tekst = string("tekst"),
+            opprettetAv = string("skrevet_av"),
+            opprettet = localDateTime("opprettet"),
+        )
 
     override fun finnOppgaverPåVentMedUtgåttFrist(frist: LocalDate): List<UUID> =
         databaseSession.session { session ->

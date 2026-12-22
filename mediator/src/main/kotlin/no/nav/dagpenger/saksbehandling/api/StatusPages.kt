@@ -9,6 +9,7 @@ import io.ktor.server.request.path
 import io.ktor.server.response.respond
 import io.prometheus.metrics.core.metrics.Counter
 import io.prometheus.metrics.model.registry.PrometheusRegistry
+import no.nav.dagpenger.saksbehandling.Arbeidsnotatkonflikt
 import no.nav.dagpenger.saksbehandling.Oppgave.AlleredeTildeltException
 import no.nav.dagpenger.saksbehandling.Oppgave.Tilstand.UgyldigTilstandException
 import no.nav.dagpenger.saksbehandling.Oppgave.Tilstand.UlovligTilstandsendringException
@@ -66,6 +67,19 @@ fun Application.statusPages() {
                                     .toString(),
                         )
                     call.respond(HttpStatusCode.InternalServerError, problem)
+                }
+
+                is Arbeidsnotatkonflikt -> {
+                    call.respond(
+                        HttpStatusCode.Conflict,
+                        HttpProblemDTO(
+                            type = "dagpenger.nav.no/saksbehandling:problem:arbeidsnotat-konflikt",
+                            title = "Arbeidsnotatet kan ikke lagres",
+                            detail = cause.message,
+                            status = HttpStatusCode.Conflict.value,
+                            instance = call.request.path(),
+                        ),
+                    )
                 }
 
                 is UlovligTilstandsendringException -> {

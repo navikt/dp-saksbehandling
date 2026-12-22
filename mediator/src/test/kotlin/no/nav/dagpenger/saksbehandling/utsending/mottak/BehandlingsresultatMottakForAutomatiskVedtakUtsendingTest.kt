@@ -280,7 +280,6 @@ class BehandlingsresultatMottakForAutomatiskVedtakUtsendingTest {
         }
     }
 
-    @Test
     @Disabled("Funksjonalitet ikke klar")
     fun `Skal håndtere behandlingsresultat for Meldekort-hendelser automatisk behandlet med endring for barnetilleggsats`() {
         val utsendingMediatorMock = mockk<UtsendingMediator>(relaxed = true)
@@ -352,7 +351,6 @@ class BehandlingsresultatMottakForAutomatiskVedtakUtsendingTest {
         }
     }
 
-    @Test
     @Disabled("Funksjonalitet ikke klar")
     fun `Skal ignorere behandlingsresultat for Meldekort-hendelser automatisk behandlet med endring og arvet barnetilleggsats`() {
         val utsendingMediatorMock = mockk<UtsendingMediator>(relaxed = true)

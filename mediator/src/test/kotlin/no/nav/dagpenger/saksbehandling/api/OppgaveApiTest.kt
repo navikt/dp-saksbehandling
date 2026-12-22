@@ -29,6 +29,8 @@ import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import no.nav.dagpenger.aktivitetslogg.AuditOperasjon
+import no.nav.dagpenger.saksbehandling.Arbeidsnotat
+import no.nav.dagpenger.saksbehandling.Arbeidsnotatversjon
 import no.nav.dagpenger.saksbehandling.Configuration
 import no.nav.dagpenger.saksbehandling.Emneknagg.AvbrytBehandling.AVBRUTT_ANNET
 import no.nav.dagpenger.saksbehandling.Emneknagg.PåVent.AVVENT_RAPPORTERINGSFRIST
@@ -41,6 +43,7 @@ import no.nav.dagpenger.saksbehandling.Oppgave.Tilstand.Type.FERDIG_BEHANDLET
 import no.nav.dagpenger.saksbehandling.Oppgave.Tilstand.Type.KLAR_TIL_BEHANDLING
 import no.nav.dagpenger.saksbehandling.Oppgave.Tilstand.Type.UNDER_BEHANDLING
 import no.nav.dagpenger.saksbehandling.Oppgave.Tilstand.UlovligTilstandsendringException
+import no.nav.dagpenger.saksbehandling.OppgaveMedArbeidsnotat
 import no.nav.dagpenger.saksbehandling.OppgaveMediator
 import no.nav.dagpenger.saksbehandling.OppgaveTilstandslogg
 import no.nav.dagpenger.saksbehandling.ReturnerTilSaksbehandlingÅrsak
@@ -126,6 +129,7 @@ class OppgaveApiTest {
                 Arguments.of("/oppgave/oppgaveId/tildel", HttpMethod.Put),
                 Arguments.of("/oppgave/oppgaveId/notat", HttpMethod.Put),
                 Arguments.of("/oppgave/oppgaveId/notat", HttpMethod.Delete),
+                Arguments.of("/oppgave/oppgaveId/arbeidsnotat", HttpMethod.Put),
                 Arguments.of("/oppgave/oppgaveId/utsett", HttpMethod.Put),
                 Arguments.of("/oppgave/oppgaveId/legg-tilbake", HttpMethod.Put),
                 Arguments.of("/oppgave/oppgaveId/avbryt", HttpMethod.Put),
@@ -139,13 +143,14 @@ class OppgaveApiTest {
             )
 
         @JvmStatic
-        private fun skriveendepunktProvider(): Stream<Arguments> =
+        private fun saksbehandlerendepunktProvider(): Stream<Arguments> =
             Stream.of(
                 Arguments.of("/oppgave/neste", HttpMethod.Put),
                 Arguments.of("/oppgave/oppgaveId/kontrollert-brev", HttpMethod.Put),
                 Arguments.of("/oppgave/oppgaveId/melding-om-vedtak-kilde", HttpMethod.Put),
                 Arguments.of("/oppgave/oppgaveId/notat", HttpMethod.Put),
                 Arguments.of("/oppgave/oppgaveId/notat", HttpMethod.Delete),
+                Arguments.of("/oppgave/oppgaveId/arbeidsnotat", HttpMethod.Put),
                 Arguments.of("/oppgave/oppgaveId/tildel", HttpMethod.Put),
                 Arguments.of("/oppgave/oppgaveId/utsett", HttpMethod.Put),
                 Arguments.of("/oppgave/oppgaveId/legg-tilbake", HttpMethod.Put),
@@ -179,8 +184,8 @@ class OppgaveApiTest {
     }
 
     @ParameterizedTest
-    @MethodSource("skriveendepunktProvider")
-    fun `Skal avvise kall med lesetilgang på skriveendepunkter`(
+    @MethodSource("saksbehandlerendepunktProvider")
+    fun `Skal avvise kall med lesetilgang på endepunkter som krever saksbehandlerrolle`(
         endepunkt: String,
         httpMethod: HttpMethod,
     ) {
@@ -526,6 +531,22 @@ class OppgaveApiTest {
                         }
                         """.trimIndent()
                 }
+        }
+    }
+
+    @Test
+    fun `Arbeidsnotat avviser manglende versjon uten å gjengi forespørselen`() {
+        val oppgaveMediator = mockk<OppgaveMediator>()
+        withOppgaveApi(oppgaveMediator = oppgaveMediator) {
+            val response =
+                client.put("/oppgave/${UUIDv7.ny()}/arbeidsnotat") {
+                    autentisert(token = gyldigTokenForADGruppe(Configuration.saksbehandlerADGruppe))
+                    header(HttpHeaders.ContentType, "application/json")
+                    setBody("""{"tekst":"Unikt testinnhold"}""")
+                }
+            response.status shouldBe HttpStatusCode.BadRequest
+            response.bodyAsText().contains("Unikt testinnhold") shouldBe false
+            verify(exactly = 0) { oppgaveMediator.lagreArbeidsnotat(any(), any(), any(), any()) }
         }
     }
 
@@ -1057,7 +1078,11 @@ class OppgaveApiTest {
                 saksbehandlerIdent = TestHelper.beslutter.navIdent,
                 person = TestHelper.testPerson,
             )
-        coEvery { oppgaveMediatorMock.hentOppgave(any(), any()) } returns testOppgave
+        every { oppgaveMediatorMock.hentOppgaveMedArbeidsnotat(testOppgave.oppgaveId, any()) } returns
+            OppgaveMedArbeidsnotat(
+                testOppgave,
+                Arbeidsnotat(true, Arbeidsnotatversjon(2, "Gjeldende arbeidsnotat", "Saksbehandler", LocalDateTime.of(2021, 1, 1, 12, 0))),
+            )
         val oppgaveDTOMapperMock =
             mockk<OppgaveDTOMapper>().also { mapperMock ->
                 val tidspunkt = LocalDateTime.of(2021, 1, 1, 12, 0)
@@ -1158,6 +1183,7 @@ class OppgaveApiTest {
         ) {
             client.get("/oppgave/${testOppgave.oppgaveId}") { autentisert() }.also { response ->
                 response.status shouldBe HttpStatusCode.OK
+                response.headers[HttpHeaders.CacheControl] shouldBe "no-store"
                 "${response.contentType()}" shouldContain "application/json"
                 val json = response.bodyAsText()
                 //language=JSON
@@ -1182,6 +1208,15 @@ class OppgaveApiTest {
                       },
                       "emneknagger": [],
                       "tilstand": "${OppgaveTilstandDTO.UNDER_KONTROLL}",
+                      "arbeidsnotat": {
+                        "kanRedigeres": true,
+                        "gjeldendeVersjon": {
+                          "versjon": 2,
+                          "tekst": "Gjeldende arbeidsnotat",
+                          "opprettetAv": "Saksbehandler",
+                          "opprettet": "2021-01-01T12:00:00"
+                        }
+                      },
                       "journalpostIder": ["123456789"],
                       "saksbehandler": {
                         "ident": "${TestHelper.saksbehandler.navIdent}"
@@ -1245,7 +1280,7 @@ class OppgaveApiTest {
                 tilstand = Oppgave.UnderBehandling,
                 saksbehandlerIdent = TestHelper.saksbehandler.navIdent,
             )
-        coEvery { oppgaveMediatorMock.hentOppgave(any(), any()) } returns oppgave
+        every { oppgaveMediatorMock.hentOppgaveMedArbeidsnotat(any(), any()) } returns OppgaveMedArbeidsnotat(oppgave, null)
         val oppgaveDTOMapperMock =
             mockk<OppgaveDTOMapper>().also { mapperMock ->
                 val tidspunkt = LocalDateTime.of(2021, 1, 1, 12, 0)
@@ -1373,7 +1408,7 @@ class OppgaveApiTest {
         val ikkeEksisterendeOppgaveId = UUIDv7.ny()
         val oppgaveMediator =
             mockk<OppgaveMediator>().also {
-                every { it.hentOppgave(any(), any()) } throws DataNotFoundException("Fant ikke testoppgave")
+                every { it.hentOppgaveMedArbeidsnotat(any(), any()) } throws DataNotFoundException("Fant ikke testoppgave")
             }
         withOppgaveApi(oppgaveMediator) {
             client.get("/oppgave/$ikkeEksisterendeOppgaveId") { autentisert() }.also { response ->
@@ -1881,7 +1916,7 @@ class OppgaveApiTest {
             }
         val oppgaveMediator =
             mockk<OppgaveMediator>(relaxed = true).also {
-                every { it.hentOppgave(oppgaveId, any()) } returns oppgave
+                every { it.hentOppgaveMedArbeidsnotat(oppgaveId, any()) } returns OppgaveMedArbeidsnotat(oppgave, null)
             }
 
         OppgaveApiTestHelper.withOppgaveApi(
