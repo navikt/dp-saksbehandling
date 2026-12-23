@@ -9,17 +9,32 @@ import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import io.mockk.every
 import io.mockk.mockk
+import no.nav.dagpenger.saksbehandling.Configuration
 import no.nav.dagpenger.saksbehandling.UUIDv7
 import no.nav.dagpenger.saksbehandling.api.MockAzure.Companion.autentisert
+import no.nav.dagpenger.saksbehandling.api.MockAzure.Companion.gyldigTokenForADGruppe
 import no.nav.dagpenger.saksbehandling.api.installerApis
 import no.nav.dagpenger.saksbehandling.api.mockAzure
 import no.nav.dagpenger.saksbehandling.audit.TestAuditlogg
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.util.stream.Stream
 
 class TilbakekrevingApiTest {
+    companion object {
+        @JvmStatic
+        private fun lesOgSaksbehandlerADGruppeProvider(): Stream<Arguments> =
+            Stream.of(
+                Arguments.of(Configuration.lesADgruppe),
+                Arguments.of(Configuration.saksbehandlerADGruppe),
+            )
+    }
+
     init {
         mockAzure()
     }
@@ -33,8 +48,9 @@ class TilbakekrevingApiTest {
         }
     }
 
-    @Test
-    fun `Skal returnere tilbakekreving for gyldig behandlingId`() {
+    @ParameterizedTest
+    @MethodSource("lesOgSaksbehandlerADGruppeProvider")
+    fun `Skal returnere tilbakekreving for gyldig behandlingId`(gruppe: String) {
         val tilbakekrevingMediator =
             mockk<TilbakekrevingMediator>().also {
                 every {
@@ -65,7 +81,7 @@ class TilbakekrevingApiTest {
         withTilbakekrevingApi(tilbakekrevingMediator) {
             val response =
                 client.get("tilbakekreving/$tilbakekrevingBehandlingId") {
-                    autentisert()
+                    autentisert(gyldigTokenForADGruppe(gruppe))
                 }
             response.status shouldBe HttpStatusCode.OK
             response.bodyAsText() shouldEqualSpecifiedJson

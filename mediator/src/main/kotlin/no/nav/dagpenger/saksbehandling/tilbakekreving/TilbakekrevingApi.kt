@@ -1,11 +1,11 @@
 package no.nav.dagpenger.saksbehandling.tilbakekreving
 
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.auth.authenticate
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.route
+import no.nav.dagpenger.saksbehandling.api.auth.authenticateSaksbehandlerEllerLes
 import no.nav.dagpenger.saksbehandling.api.finnUUID
 import no.nav.dagpenger.saksbehandling.api.models.TilbakekrevingBehandlingStatusDTO
 import no.nav.dagpenger.saksbehandling.api.models.TilbakekrevingDTO
@@ -20,7 +20,7 @@ internal fun Route.tilbakekrevingApi(
     auditlogg: Auditlogg,
 ) {
     route("tilbakekreving") {
-        authenticate("azureAd") {
+        authenticateSaksbehandlerEllerLes {
             route("{behandlingId}") {
                 get {
                     val behandlingId = call.finnUUID("behandlingId")
