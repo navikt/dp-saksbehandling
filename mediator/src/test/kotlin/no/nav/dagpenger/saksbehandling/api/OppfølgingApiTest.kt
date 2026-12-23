@@ -19,11 +19,13 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import no.nav.dagpenger.aktivitetslogg.AuditOperasjon
+import no.nav.dagpenger.saksbehandling.Configuration
 import no.nav.dagpenger.saksbehandling.Sak
 import no.nav.dagpenger.saksbehandling.TestHelper
 import no.nav.dagpenger.saksbehandling.TestHelper.ISO_TIMESTAMP
 import no.nav.dagpenger.saksbehandling.UUIDv7
 import no.nav.dagpenger.saksbehandling.api.MockAzure.Companion.autentisert
+import no.nav.dagpenger.saksbehandling.api.MockAzure.Companion.gyldigTokenForADGruppe
 import no.nav.dagpenger.saksbehandling.audit.Auditlogg
 import no.nav.dagpenger.saksbehandling.audit.TestAuditlogg
 import no.nav.dagpenger.saksbehandling.hendelser.FerdigstillOppfølgingHendelse
@@ -49,6 +51,13 @@ class OppfølgingApiTest {
                 Arguments.of("RETT_TIL_DAGPENGER_MANUELL", OppfølgingAksjon.Type.OPPRETT_MANUELL_BEHANDLING),
                 Arguments.of("RETT_TIL_DAGPENGER_REVURDERING", OppfølgingAksjon.Type.OPPRETT_REVURDERING_BEHANDLING),
             )
+
+        @JvmStatic
+        private fun lesOgSaksbehandlerADGruppeProvider(): Stream<Arguments> =
+            Stream.of(
+                Arguments.of(Configuration.lesADgruppe),
+                Arguments.of(Configuration.saksbehandlerADGruppe),
+            )
     }
 
     init {
@@ -70,6 +79,16 @@ class OppfølgingApiTest {
                 }.let { response ->
                     response.status shouldBe HttpStatusCode.Unauthorized
                 }
+        }
+    }
+
+    @Test
+    fun `Lesetilgang gir ikke skrivetilgang til oppfølging`() {
+        val lesetoken = gyldigTokenForADGruppe(Configuration.lesADgruppe)
+        withOppfølgingApi(mockk()) {
+            client.post("oppfolging") { autentisert(lesetoken) }.status shouldBe HttpStatusCode.Unauthorized
+            client.put("oppfolging/$oppfølgingId") { autentisert(lesetoken) }.status shouldBe HttpStatusCode.Unauthorized
+            client.put("oppfolging/$oppfølgingId/ferdigstill") { autentisert(lesetoken) }.status shouldBe HttpStatusCode.Unauthorized
         }
     }
 
@@ -499,8 +518,9 @@ class OppfølgingApiTest {
         }
     }
 
-    @Test
-    fun `Skal auditlogge READ ved visning av oppfølging`() {
+    @ParameterizedTest
+    @MethodSource("lesOgSaksbehandlerADGruppeProvider")
+    fun `Skal auditlogge READ ved visning av oppfølging`(gruppe: String) {
         val auditlogg = TestAuditlogg()
         val oppfølging = TestHelper.lagOppfølging()
         val mediator =
@@ -510,7 +530,10 @@ class OppfølgingApiTest {
             }
 
         withOppfølgingApi(mediator, auditlogg = auditlogg) {
-            client.get("oppfolging/${oppfølging.id}") { autentisert() }
+            client
+                .get("oppfolging/${oppfølging.id}") {
+                    autentisert(gyldigTokenForADGruppe(gruppe))
+                }.status shouldBe HttpStatusCode.OK
         }
 
         auditlogg.hendelser shouldHaveSize 1

@@ -1,7 +1,6 @@
 package no.nav.dagpenger.saksbehandling.oppfolging
 
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.auth.authenticate
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -10,6 +9,8 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import no.nav.dagpenger.saksbehandling.Sak
+import no.nav.dagpenger.saksbehandling.api.auth.authenticateSaksbehandler
+import no.nav.dagpenger.saksbehandling.api.auth.authenticateSaksbehandlerEllerLes
 import no.nav.dagpenger.saksbehandling.api.finnUUID
 import no.nav.dagpenger.saksbehandling.api.models.BehandlingTypeDTO
 import no.nav.dagpenger.saksbehandling.api.models.BehandlingVariantDTO
@@ -33,7 +34,25 @@ internal fun Route.oppfølgingApi(
     auditlogg: Auditlogg,
 ) {
     route("oppfolging") {
-        authenticate("azureAd") {
+        authenticateSaksbehandlerEllerLes {
+            get("{behandlingId}") {
+                val behandlingId = call.finnUUID("behandlingId")
+                val saksbehandler = applicationCallParser.saksbehandler(call)
+                val oppfølging = oppfølgingMediator.hent(behandlingId, saksbehandler)
+                auditlogg.les(
+                    melding = "Så på oppfølging med id $behandlingId",
+                    ident = oppfølging.person.ident,
+                    saksbehandler = saksbehandler.navIdent,
+                )
+                val lovligeSaker = oppfølgingMediator.hentAlleSaker(oppfølging.person.ident)
+                call.respond(
+                    HttpStatusCode.OK,
+                    oppfølging.tilDTO(lovligeSaker),
+                )
+            }
+        }
+
+        authenticateSaksbehandler {
             post {
                 val saksbehandler = applicationCallParser.saksbehandler(call)
                 val request = call.receive<OpprettOppfolgingRequestDTO>()
@@ -61,22 +80,6 @@ internal fun Route.oppfølgingApi(
             }
 
             route("{behandlingId}") {
-                get {
-                    val behandlingId = call.finnUUID("behandlingId")
-                    val saksbehandler = applicationCallParser.saksbehandler(call)
-                    val oppfølging = oppfølgingMediator.hent(behandlingId, saksbehandler)
-                    auditlogg.les(
-                        melding = "Så på oppfølging med id $behandlingId",
-                        ident = oppfølging.person.ident,
-                        saksbehandler = saksbehandler.navIdent,
-                    )
-                    val lovligeSaker = oppfølgingMediator.hentAlleSaker(oppfølging.person.ident)
-                    call.respond(
-                        HttpStatusCode.OK,
-                        oppfølging.tilDTO(lovligeSaker),
-                    )
-                }
-
                 // TODO: Denne burde vel vært auditlogget? Men vi mangler personident.
                 put {
                     val behandlingId = call.finnUUID("behandlingId")
