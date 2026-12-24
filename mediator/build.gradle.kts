@@ -45,7 +45,7 @@ dependencies {
     implementation("io.opentelemetry:opentelemetry-api:1.69.1")
     implementation("io.opentelemetry.instrumentation:opentelemetry-instrumentation-annotations:2.34.0")
 
-    api("com.fasterxml.uuid:java-uuid-generator:5.2.0")
+    api("com.fasterxml.uuid:java-uuid-generator:5.2.1")
 
     testImplementation(libs.mockk)
     testImplementation("io.ktor:ktor-server-test-host-jvm:$ktorVersion")
