@@ -218,7 +218,7 @@ OppgaveMediatorTest {
 
     private val saksbehandlerOppslagMock =
         mockk<SaksbehandlerOppslag>().also {
-            coEvery { it.hentSaksbehandler(saksbehandler.navIdent) } returns behandlerDTO
+            coEvery { it.hentSaksbehandlerprofil(saksbehandler.navIdent) } returns behandlerDTO
         }
 
     private val personRepositoryMock =

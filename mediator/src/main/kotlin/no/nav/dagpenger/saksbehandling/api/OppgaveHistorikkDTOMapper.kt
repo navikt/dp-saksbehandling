@@ -124,7 +124,7 @@ internal class OppgaveHistorikkDTOMapper(
     }
 
     private suspend fun hentNavn(ident: String): String =
-        saksbehandlerOppslag.hentSaksbehandlerEllerDefault(ident).let {
+        saksbehandlerOppslag.hentSaksbehandlerprofilEllerUkjent(ident).let {
             "${it.fornavn} ${it.etternavn}"
         }
 }

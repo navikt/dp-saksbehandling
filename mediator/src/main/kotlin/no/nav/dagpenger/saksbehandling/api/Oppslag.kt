@@ -23,9 +23,9 @@ class Oppslag(
 
     suspend fun hentJournalpostIder(oppgave: Oppgave): Set<String> = relevanteJournalpostIdOppslag.hentJournalpostIder(oppgave)
 
-    suspend fun hentBehandler(ident: String): BehandlerDTO = saksbehandlerOppslag.hentSaksbehandler(ident)
+    suspend fun hentBehandler(ident: String): BehandlerDTO = saksbehandlerOppslag.hentSaksbehandlerprofil(ident)
 
-    suspend fun hentBehandlerMedDefault(ident: String): BehandlerDTO = saksbehandlerOppslag.hentSaksbehandlerEllerDefault(ident)
+    suspend fun hentBehandlerMedDefault(ident: String): BehandlerDTO = saksbehandlerOppslag.hentSaksbehandlerprofilEllerUkjent(ident)
 
     fun erNødbremset(ident: String): Boolean = personRepository.erNødbremset(ident)
 

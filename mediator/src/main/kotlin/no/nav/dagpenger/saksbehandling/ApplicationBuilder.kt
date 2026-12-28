@@ -144,7 +144,12 @@ internal class ApplicationBuilder(
                         tokenProvider = Configuration.dpMeldingOmVedtakOboExchanger,
                     )
                 val saksbehandlerOppslag =
-                    CachedSaksbehandlerOppslag(SaksbehandlerOppslagImpl(tokenProvider = Configuration.entraTokenProvider))
+                    CachedSaksbehandlerOppslag(
+                        SaksbehandlerOppslagImpl(
+                            tokenProvider = Configuration.entraTokenProvider,
+                            tilgangMapper = Configuration.tilgangMapper,
+                        ),
+                    )
                 val oppslag =
                     Oppslag(
                         pdlKlient = pdlKlient,

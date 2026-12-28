@@ -1,50 +1,57 @@
 package no.nav.dagpenger.saksbehandling.saksbehandler
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import com.github.benmanes.caffeine.cache.Caffeine
 import dev.hsbrysk.caffeine.CoroutineCache
 import dev.hsbrysk.caffeine.buildCoroutine
-import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.cio.CIO
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.timeout
+import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.http.Url
 import io.ktor.serialization.jackson3.jackson
 import io.prometheus.metrics.core.metrics.Counter
 import io.prometheus.metrics.core.metrics.Histogram
 import io.prometheus.metrics.model.registry.PrometheusRegistry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import no.nav.dagpenger.saksbehandling.Configuration
+import no.nav.dagpenger.saksbehandling.Saksbehandler
+import no.nav.dagpenger.saksbehandling.TilgangMapper
 import no.nav.dagpenger.saksbehandling.api.models.BehandlerDTO
 import no.nav.dagpenger.saksbehandling.api.models.BehandlerDTOEnhetDTO
-import no.nav.dagpenger.saksbehandling.saksbehandler.SaksbehandlerOppslag.Resultat
+import no.nav.dagpenger.saksbehandling.saksbehandler.SaksbehandlerOppslag.Profilresultat
 import no.nav.dagpenger.saksbehandling.serder.applyDefault
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 
-private val sikkerlogg = KotlinLogging.logger("tjenestekall")
-private val logger = KotlinLogging.logger { }
-
 interface SaksbehandlerOppslag {
-    suspend fun finnSaksbehandler(navIdent: String): Resultat
+    suspend fun finnSaksbehandlerprofil(navIdent: String): Profilresultat
 
-    suspend fun hentSaksbehandler(navIdent: String): BehandlerDTO =
-        when (val resultat = finnSaksbehandler(navIdent)) {
-            is Resultat.Funnet -> resultat.behandler
-            Resultat.IkkeFunnet -> throw NoSuchElementException("Fant ikke saksbehandler")
+    suspend fun finnSaksbehandlerMedTilganger(navIdent: String): Saksbehandler?
+
+    suspend fun hentSaksbehandlerprofil(navIdent: String): BehandlerDTO =
+        when (val resultat = finnSaksbehandlerprofil(navIdent)) {
+            is Profilresultat.Funnet -> resultat.behandler
+            Profilresultat.IkkeFunnet -> throw NoSuchElementException("Fant ikke saksbehandler")
         }
 
-    suspend fun hentSaksbehandlerEllerDefault(navIdent: String): BehandlerDTO =
-        when (val resultat = finnSaksbehandler(navIdent)) {
-            is Resultat.Funnet -> resultat.behandler
-            Resultat.IkkeFunnet -> defaultBehandler(navIdent)
+    suspend fun hentSaksbehandlerprofilEllerUkjent(navIdent: String): BehandlerDTO =
+        when (val resultat = finnSaksbehandlerprofil(navIdent)) {
+            is Profilresultat.Funnet -> resultat.behandler
+            Profilresultat.IkkeFunnet -> ukjentBehandlerprofil(navIdent)
         }
 
-    private fun defaultBehandler(navIdent: String): BehandlerDTO =
+    private fun ukjentBehandlerprofil(navIdent: String): BehandlerDTO =
         BehandlerDTO(
             ident = navIdent,
             fornavn = "UKJENT($navIdent)",
@@ -57,12 +64,12 @@ interface SaksbehandlerOppslag {
                 ),
         )
 
-    sealed interface Resultat {
+    sealed interface Profilresultat {
         data class Funnet(
             val behandler: BehandlerDTO,
-        ) : Resultat
+        ) : Profilresultat
 
-        data object IkkeFunnet : Resultat
+        data object IkkeFunnet : Profilresultat
     }
 }
 
@@ -70,7 +77,7 @@ internal class CachedSaksbehandlerOppslag(
     private val saksbehandlerOppslag: SaksbehandlerOppslag,
     registry: PrometheusRegistry = PrometheusRegistry.defaultRegistry,
 ) : SaksbehandlerOppslag {
-    private val cache: CoroutineCache<String, Resultat> =
+    private val profilcache: CoroutineCache<String, Profilresultat> =
         Caffeine
             .newBuilder()
             .maximumSize(500)
@@ -79,22 +86,22 @@ internal class CachedSaksbehandlerOppslag(
 
     private val counter = registry.lagCounter()
 
-    override suspend fun finnSaksbehandler(navIdent: String): Resultat {
+    override suspend fun finnSaksbehandlerprofil(navIdent: String): Profilresultat {
         var treff = true
         val resultat =
-            cache.get(navIdent) {
+            profilcache.get(navIdent) {
                 treff = false
-                saksbehandlerOppslag.finnSaksbehandler(navIdent)
+                saksbehandlerOppslag.finnSaksbehandlerprofil(navIdent)
             }
         when (treff) {
             true -> counter.hit()
             false -> counter.miss()
         }
-        if (resultat is Resultat.Funnet) {
-            sikkerlogg.info { "Hentet saksbehandler: ${resultat.behandler}" }
-        }
         return resultat
     }
+
+    override suspend fun finnSaksbehandlerMedTilganger(navIdent: String): Saksbehandler? =
+        saksbehandlerOppslag.finnSaksbehandlerMedTilganger(navIdent)
 
     private fun Counter.hit() = this.labelValues("hit").inc()
 
@@ -111,14 +118,18 @@ internal class CachedSaksbehandlerOppslag(
 
 internal class SaksbehandlerOppslagImpl(
     private val norgBaseUrl: String = Configuration.norg2BaseUrl,
-    private val msGraphBaseUrl: String = Configuration.msGraphBaseUrl,
+    msGraphBaseUrl: String = Configuration.msGraphBaseUrl,
     private val tokenProvider: () -> String,
+    private val tilgangMapper: TilgangMapper,
     prometheusRegistry: PrometheusRegistry = PrometheusRegistry.defaultRegistry,
     engine: HttpClientEngine = CIO.create { },
 ) : SaksbehandlerOppslag {
+    private val graphBrukereUrl = Url("${msGraphBaseUrl.trimEnd('/')}/v1.0/users")
     private val httpClient =
         HttpClient(engine = engine) {
             expectSuccess = true
+            followRedirects = false
+            install(HttpTimeout)
             install(ContentNegotiation) {
                 jackson { applyDefault() }
             }
@@ -131,25 +142,13 @@ internal class SaksbehandlerOppslagImpl(
             .help("Tid brukt på oppslag av saksbehandler")
             .register(prometheusRegistry)
 
-    override suspend fun finnSaksbehandler(navIdent: String): Resultat =
+    override suspend fun finnSaksbehandlerprofil(navIdent: String): Profilresultat =
         coroutineScope {
-            sikkerlogg.info { "Henter saksbehandler for navIdent: $navIdent" }
             val timer = histogram.startTimer()
-            val users =
-                httpClient
-                    .get(urlString = "$msGraphBaseUrl/v1.0/users") {
-                        parameter("\$count", true)
-                        parameter("\$filter", "onPremisesSamAccountName eq '$navIdent'")
-                        parameter("\$select", "streetAddress,givenName,surname")
-                        header("Authorization", "Bearer ${tokenProvider.invoke()}")
-                        header("ConsistencyLevel", "eventual")
-                    }.body<UserResponse>()
-                    .value
-
-            if (users.isEmpty()) return@coroutineScope Resultat.IkkeFunnet
-            val user = users.single()
-
-            val enhetsNr = user.streetAddress
+            val profil =
+                finnGraphBruker(navIdent, tokenProvider())
+                    ?: return@coroutineScope Profilresultat.IkkeFunnet
+            val enhetsNr = profil.streetAddress
             val enhet =
                 async(Dispatchers.IO) {
                     httpClient
@@ -166,8 +165,8 @@ internal class SaksbehandlerOppslagImpl(
 
             BehandlerDTO(
                 ident = navIdent,
-                fornavn = user.givenName,
-                etternavn = user.surname,
+                fornavn = profil.givenName,
+                etternavn = profil.surname,
                 enhet =
                     BehandlerDTOEnhetDTO(
                         navn = enhet.await().navn,
@@ -175,21 +174,81 @@ internal class SaksbehandlerOppslagImpl(
                         postadresse = kontaktInformasjon.await().formatertPostAdresse(),
                     ),
             ).also {
-                logger.info { "Hentet saksbehandler $it på ${timer.observeDuration()} nanosekunder" }
-            }.let { Resultat.Funnet(it) }
+                timer.observeDuration()
+            }.let { Profilresultat.Funnet(it) }
         }
+
+    override suspend fun finnSaksbehandlerMedTilganger(navIdent: String): Saksbehandler? {
+        require(navIdent.matches(Regex("[A-Z][0-9]{6}"))) { "Ugyldig saksbehandlerident" }
+        try {
+            val token = tokenProvider()
+            val bruker =
+                finnGraphBruker(navIdent, token, timeoutMillis = TILGANGSOPPSLAG_TIMEOUT_MILLIS)
+                    ?: return null
+
+            val medlemskap =
+                httpClient
+                    .get("$graphBrukereUrl/${bruker.id}/memberOf") {
+                        parameter("\$select", "id")
+                        bearerAuth(token)
+                        timeout { requestTimeoutMillis = TILGANGSOPPSLAG_TIMEOUT_MILLIS }
+                    }.body<GraphMedlemskapsside>()
+            check(medlemskap.nesteSide == null)
+            val grupper = medlemskap.value.map { it.id.toString() }
+            return Saksbehandler(navIdent, grupper.toSet(), tilgangMapper.map(grupper))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            throw SaksbehandlerTilgangsoppslagFeilet()
+        }
+    }
+
+    private suspend fun finnGraphBruker(
+        navIdent: String,
+        token: String,
+        timeoutMillis: Long? = null,
+    ): GraphBruker? {
+        val brukere =
+            httpClient
+                .get(graphBrukereUrl) {
+                    parameter("\$count", true)
+                    parameter("\$filter", "onPremisesSamAccountName eq '$navIdent'")
+                    parameter("\$select", "id,givenName,surname,streetAddress")
+                    header("ConsistencyLevel", "eventual")
+                    bearerAuth(token)
+                    if (timeoutMillis != null) timeout { requestTimeoutMillis = timeoutMillis }
+                }.body<GraphBrukersøk>()
+                .value
+        return if (brukere.isEmpty()) null else brukere.single()
+    }
 
     private data class Enhet(
         val navn: String,
     )
 
-    private data class UserResponse(
-        val value: List<User>,
+    private data class GraphBrukersøk(
+        val value: List<GraphBruker>,
     )
 
-    private data class User(
+    private data class GraphMedlemskapsside(
+        val value: List<GraphObjektId>,
+        @JsonProperty("@odata.nextLink") val nesteSide: String? = null,
+    )
+
+    private data class GraphObjektId(
+        val id: UUID,
+    )
+
+    private data class GraphBruker(
+        val id: UUID,
         val givenName: String,
         val surname: String,
         val streetAddress: String,
     )
+
+    private companion object {
+        const val TILGANGSOPPSLAG_TIMEOUT_MILLIS = 5_000L
+    }
 }
+
+internal class SaksbehandlerTilgangsoppslagFeilet : RuntimeException()

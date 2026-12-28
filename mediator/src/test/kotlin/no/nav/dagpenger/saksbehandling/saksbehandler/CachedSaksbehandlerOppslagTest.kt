@@ -27,7 +27,7 @@ internal class CachedSaksbehandlerOppslagTest {
         )
     private val ekteOppslag =
         mockk<SaksbehandlerOppslag>().also {
-            coEvery { it.finnSaksbehandler("navIdent") } returns SaksbehandlerOppslag.Resultat.Funnet(behandlerDTO)
+            coEvery { it.finnSaksbehandlerprofil("navIdent") } returns SaksbehandlerOppslag.Profilresultat.Funnet(behandlerDTO)
         }
 
     @Test
@@ -35,11 +35,11 @@ internal class CachedSaksbehandlerOppslagTest {
         CachedSaksbehandlerOppslag(ekteOppslag).let {
             runBlocking {
                 (1..10).forEach { _ ->
-                    it.hentSaksbehandler("navIdent") shouldBe behandlerDTO
+                    it.hentSaksbehandlerprofil("navIdent") shouldBe behandlerDTO
                 }
             }
         }
-        coVerify(exactly = 1) { ekteOppslag.finnSaksbehandler("navIdent") }
+        coVerify(exactly = 1) { ekteOppslag.finnSaksbehandlerprofil("navIdent") }
     }
 
     @Test
@@ -48,7 +48,7 @@ internal class CachedSaksbehandlerOppslagTest {
         CachedSaksbehandlerOppslag(ekteOppslag, registry).let {
             (1..10).forEach { _ ->
                 runBlocking {
-                    it.hentSaksbehandler("navIdent")
+                    it.hentSaksbehandlerprofil("navIdent")
                 }
             }
 

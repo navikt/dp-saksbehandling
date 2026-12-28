@@ -109,18 +109,17 @@ object Configuration {
     val strengtFortroligADGruppe by lazy { properties[Key("GRUPPE_STRENGT_FORTROLIG", stringType)] }
     val strengtFortroligUtlandADGruppe by lazy { properties[Key("GRUPPE_STRENGT_FORTROLIG_UTLAND", stringType)] }
     val fortroligADGruppe by lazy { properties[Key("GRUPPE_FORTROLIG", stringType)] }
-    val applicationCallParser: ApplicationCallParser by lazy {
-        ApplicationCallParser(
-            TilgangMapper(
-                saksbehandlerGruppe = saksbehandlerADGruppe,
-                beslutteGruppe = beslutterADGruppe,
-                egneAnsatteGruppe = egneAnsatteADGruppe,
-                fortroligAdresseGruppe = fortroligADGruppe,
-                strengtFortroligAdresseGruppe = strengtFortroligADGruppe,
-                strengtFortroligAdresseUtlandGruppe = strengtFortroligUtlandADGruppe,
-            ),
+    internal val tilgangMapper: TilgangMapper by lazy {
+        TilgangMapper(
+            saksbehandlerGruppe = saksbehandlerADGruppe,
+            beslutteGruppe = beslutterADGruppe,
+            egneAnsatteGruppe = egneAnsatteADGruppe,
+            fortroligAdresseGruppe = fortroligADGruppe,
+            strengtFortroligAdresseGruppe = strengtFortroligADGruppe,
+            strengtFortroligAdresseUtlandGruppe = strengtFortroligUtlandADGruppe,
         )
     }
+    val applicationCallParser: ApplicationCallParser by lazy { ApplicationCallParser(tilgangMapper) }
 
     val isDev by lazy {
         properties.getOrNull(Key("NAIS_CLUSTER_NAME", stringType))?.let { clusterName ->
