@@ -791,6 +791,7 @@ class PostgresOppgaveRepositoryTest {
                 this.leggTilOppgaveMedBehandlingOgSakHistorikk(
                     id = oppgaveId,
                     tilstand = Oppgave.KlarTilKontroll,
+                    saksbehandlerIdent = saksbehandlerUtført.navIdent,
                     tilstandslogg = tilstandsloggUnderBehandling,
                 )
 
@@ -837,6 +838,43 @@ class PostgresOppgaveRepositoryTest {
                         it.tilstand() shouldBe Oppgave.UnderKontroll()
                     }
                 }
+        }
+    }
+
+    @Test
+    fun `Tildeling til kontroll sperrer siste saksbehandler når tilstandsloggen peker på en annen`() {
+        DBTestHelper.withMigratedDb { ds ->
+            val oppgave =
+                this.leggTilOppgaveMedBehandlingOgSakHistorikk(
+                    tilstand = Oppgave.KlarTilKontroll,
+                    saksbehandlerIdent = beslutter.navIdent,
+                    tilstandslogg =
+                        OppgaveTilstandslogg(
+                            Tilstandsendring(
+                                tilstand = UNDER_BEHANDLING,
+                                hendelse =
+                                    NesteOppgaveHendelse(
+                                        ansvarligIdent = saksbehandler.navIdent,
+                                        utførtAv = saksbehandler,
+                                    ),
+                            ),
+                        ),
+                )
+            val repo = PostgresOppgaveRepository(DatabaseSession(ds))
+
+            repo.tildelOgHentNesteOppgave(
+                nesteOppgaveHendelse = NesteOppgaveHendelse(ansvarligIdent = beslutter.navIdent, utførtAv = beslutter),
+                filter =
+                    TildelNesteOppgaveFilter(
+                        periode = Periode.UBEGRENSET_PERIODE,
+                        emneknaggGruppertPerKategori = emptyMap(),
+                        tilstander = setOf(KLAR_TIL_KONTROLL),
+                        adressebeskyttelseTilganger = setOf(UGRADERT),
+                        harBeslutterRolle = true,
+                        navIdent = beslutter.navIdent,
+                    ),
+            ) shouldBe null
+            repo.hentOppgave(oppgave.oppgaveId).tilstand() shouldBe Oppgave.KlarTilKontroll
         }
     }
 
@@ -963,6 +1001,7 @@ class PostgresOppgaveRepositoryTest {
                 this.leggTilOppgaveMedBehandlingOgSakHistorikk(
                     tilstand = Oppgave.KlarTilKontroll,
                     opprettet = opprettetNå.minusDays(14),
+                    saksbehandlerIdent = saksbehandlerUtført.navIdent,
                     tilstandslogg = tilstandsloggUnderBehandling(),
                 )
 
@@ -970,6 +1009,7 @@ class PostgresOppgaveRepositoryTest {
                 this.leggTilOppgaveMedBehandlingOgSakHistorikk(
                     tilstand = Oppgave.KlarTilKontroll,
                     opprettet = opprettetNå.minusDays(15),
+                    saksbehandlerIdent = saksbehandlerUtført.navIdent,
                     person = lagPerson(skjermesSomEgneAnsatte = true),
                     tilstandslogg = tilstandsloggUnderBehandling(),
                 )
@@ -978,6 +1018,7 @@ class PostgresOppgaveRepositoryTest {
                 this.leggTilOppgaveMedBehandlingOgSakHistorikk(
                     tilstand = Oppgave.KlarTilKontroll,
                     opprettet = opprettetNå.minusDays(16),
+                    saksbehandlerIdent = saksbehandlerUtført.navIdent,
                     person = lagPerson(addresseBeskyttelseGradering = FORTROLIG),
                     tilstandslogg = tilstandsloggUnderBehandling(),
                 )
@@ -986,6 +1027,7 @@ class PostgresOppgaveRepositoryTest {
                 this.leggTilOppgaveMedBehandlingOgSakHistorikk(
                     tilstand = Oppgave.KlarTilKontroll,
                     opprettet = opprettetNå.minusDays(17),
+                    saksbehandlerIdent = saksbehandlerUtført.navIdent,
                     person = lagPerson(addresseBeskyttelseGradering = STRENGT_FORTROLIG),
                     tilstandslogg = tilstandsloggUnderBehandling(),
                 )
@@ -994,6 +1036,7 @@ class PostgresOppgaveRepositoryTest {
                 this.leggTilOppgaveMedBehandlingOgSakHistorikk(
                     tilstand = Oppgave.KlarTilKontroll,
                     opprettet = opprettetNå.minusDays(18),
+                    saksbehandlerIdent = saksbehandlerUtført.navIdent,
                     person =
                         lagPerson(
                             addresseBeskyttelseGradering = AdressebeskyttelseGradering.STRENGT_FORTROLIG_UTLAND,
@@ -1005,6 +1048,7 @@ class PostgresOppgaveRepositoryTest {
                 this.leggTilOppgaveMedBehandlingOgSakHistorikk(
                     tilstand = Oppgave.KlarTilKontroll,
                     opprettet = opprettetNå.minusDays(19),
+                    saksbehandlerIdent = saksbehandlerUtført.navIdent,
                     person =
                         lagPerson(
                             skjermesSomEgneAnsatte = true,

@@ -292,6 +292,7 @@ class PostgresOppgaveRepository(
                              OR :har_tilgang_til_egne_ansatte )
                     AND         pers.adressebeskyttelse_gradering IN ($tillatteGraderinger) 
                     AND         logg.hendelse->'utførtAv'->>'navIdent'::text != :navIdent
+                    AND         oppg.siste_saksbehandler_ident != :navIdent
                     AND NOT EXISTS (
                         SELECT 1 FROM inhabilitet_v1 inh
                         WHERE  inh.nav_ident = :navIdent
