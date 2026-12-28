@@ -27,6 +27,7 @@ import no.nav.dagpenger.saksbehandling.hendelser.FjernOppgaveAnsvarHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.Hendelse
 import no.nav.dagpenger.saksbehandling.hendelser.InnsendingMottattHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.KlageinstansVedtakHendelse
+import no.nav.dagpenger.saksbehandling.hendelser.SettOppgaveAnsvarHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.SkriptHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.UtsettOppgaveHendelse
 import no.nav.dagpenger.saksbehandling.saksbehandler.SaksbehandlerOppslag
@@ -38,7 +39,7 @@ internal class OppgaveHistorikkDTOMapper(
     suspend fun lagOppgaveHistorikk(tilstandslogg: OppgaveTilstandslogg): List<OppgaveHistorikkDTO> {
         val historikk = mutableListOf<OppgaveHistorikkDTO>()
         tilstandslogg.forEach { tilstandsendring ->
-
+            val overføring = (tilstandsendring.hendelse as? SettOppgaveAnsvarHendelse)?.takeIf { it.erOverføring() }
             if (tilstandsendring.tilstand == UNDER_KONTROLL) {
                 repository.finnNotat(tilstandsendring.id)?.let { notat ->
                     historikk.add(
@@ -57,10 +58,12 @@ internal class OppgaveHistorikkDTOMapper(
                 OppgaveHistorikkDTO(
                     type = OppgaveHistorikkDTOTypeDTO.STATUSENDRING,
                     tidspunkt = tilstandsendring.tidspunkt,
-                    tittel = tilstandsendringTittel(tilstandsendring),
+                    tittel = if (overføring != null) "Oppgaven er overført" else tilstandsendringTittel(tilstandsendring),
                     behandler = hentOppgavehistorikkBehandler(hendelse = tilstandsendring.hendelse),
                     body =
                         when (tilstandsendring.hendelse) {
+                            is SettOppgaveAnsvarHendelse ->
+                                overføring?.let { "Overført til ${it.ansvarligIdent}. Årsak: ${it.årsak?.visningsnavn}." }
                             is FjernOppgaveAnsvarHendelse -> (tilstandsendring.hendelse as FjernOppgaveAnsvarHendelse).årsak.visningsnavn
                             is AvbrytOppgaveHendelse -> (tilstandsendring.hendelse as AvbrytOppgaveHendelse).årsak.visningsnavn
                             is AvbrytKlageHendelse -> {

@@ -1086,7 +1086,7 @@ paths:
 
   /oppgave/{oppgaveId}/legg-tilbake:
     put:
-      summary: Saksbehandler/beslutter fjernes som ansvarlig for oppgaven, og oppgaven går tilbake til oppgavelisten
+      summary: Legger oppgaven tilbake i oppgavelisten eller overfører den til en annen saksbehandler
       parameters:
         - in: path
           name: oppgaveId
@@ -1102,15 +1102,33 @@ paths:
               $ref: '#/components/schemas/LeggTilbakeOppgave'
       responses:
         '204':
-          description: Fjernet saksbehandler/beslutter som ansvarlig for oppgaven, og oppgaven gjøres klar til behandling/kontroll
+          description: Oppgaven er lagt tilbake eller overført
+        '400':
+          description: Mottakeridenten eller årsaken er ugyldig for overføring
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpProblem'
+        '403':
+          description: Avsenderen eller mottakeren har ikke tilgang til å overta eller overføre oppgaven
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpProblem'
         '404':
-          description: Oppgaven ble ikke funnet
+          description: Oppgaven eller mottakeren ble ikke funnet
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/HttpProblem'
         '409':
-          description: Oppgaven kan ikke legges tilbake i oppgavelisten igjen
+          description: Oppgavens tilstand tillater ikke å legge den tilbake eller overføre den
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/HttpProblem'
+        '502':
+          description: Tilgangen til mottakeren kunne ikke sjekkes
           content:
             application/problem+json:
               schema:
@@ -2393,6 +2411,10 @@ components:
       properties:
         aarsak:
           $ref: '#/components/schemas/LeggTilbakeAarsak'
+        mottakerIdent:
+          type: string
+          pattern: '^[A-Za-z][0-9]{6}$'
+          description: Nav-ident til mottakeren. Utelat feltet for å legge oppgaven tilbake i oppgavelisten.
       required:
         - aarsak
 

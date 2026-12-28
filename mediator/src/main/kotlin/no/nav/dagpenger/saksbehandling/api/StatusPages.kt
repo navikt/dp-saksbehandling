@@ -20,6 +20,7 @@ import no.nav.dagpenger.saksbehandling.db.oppgave.DataNotFoundException
 import no.nav.dagpenger.saksbehandling.meldekort.BrukerHarEndretMeldesyklusException
 import no.nav.dagpenger.saksbehandling.oppfolging.Oppfølging
 import no.nav.dagpenger.saksbehandling.sak.NødbremsetPersonException
+import no.nav.dagpenger.saksbehandling.saksbehandler.SaksbehandlerTilgangsoppslagFeilet
 import no.nav.dagpenger.saksbehandling.serder.objectMapper
 import no.nav.dagpenger.saksbehandling.tilgangsstyring.ManglendeTilgang
 import no.nav.dagpenger.saksbehandling.vedtaksmelding.MeldingOmVedtakKlient
@@ -42,6 +43,19 @@ fun Application.statusPages() {
         exception<Throwable> { call, cause ->
             apiFeilCounter.labelValues(cause.javaClass.simpleName).inc()
             when (cause) {
+                is SaksbehandlerTilgangsoppslagFeilet -> {
+                    call.respond(
+                        HttpStatusCode.BadGateway,
+                        HttpProblemDTO(
+                            title = "Kunne ikke overføre oppgaven",
+                            detail = "Kunne ikke sjekke mottakerens tilgang. Prøv igjen.",
+                            status = HttpStatusCode.BadGateway.value,
+                            instance = call.request.path(),
+                            type = "dagpenger.nav.no/saksbehandling:problem:mottakeroppslag-feilet",
+                        ),
+                    )
+                }
+
                 is DataNotFoundException -> {
                     val problem =
                         HttpProblemDTO(

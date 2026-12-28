@@ -24,6 +24,7 @@ import no.nav.dagpenger.saksbehandling.Applikasjon
 import no.nav.dagpenger.saksbehandling.Behandling
 import no.nav.dagpenger.saksbehandling.Emneknagg
 import no.nav.dagpenger.saksbehandling.EmneknaggKategori
+import no.nav.dagpenger.saksbehandling.FjernOppgaveAnsvarÅrsak
 import no.nav.dagpenger.saksbehandling.HendelseBehandler
 import no.nav.dagpenger.saksbehandling.Oppgave
 import no.nav.dagpenger.saksbehandling.Oppgave.Tilstand.Type.KLAR_TIL_BEHANDLING
@@ -842,12 +843,12 @@ class PostgresOppgaveRepositoryTest {
     }
 
     @Test
-    fun `Tildeling til kontroll sperrer siste saksbehandler når tilstandsloggen peker på en annen`() {
+    fun `Etter overføring sperres mottaker fra kontroll uten at overføringen blir en statistikkandidat`() {
         DBTestHelper.withMigratedDb { ds ->
             val oppgave =
                 this.leggTilOppgaveMedBehandlingOgSakHistorikk(
-                    tilstand = Oppgave.KlarTilKontroll,
-                    saksbehandlerIdent = beslutter.navIdent,
+                    tilstand = Oppgave.UnderBehandling,
+                    saksbehandlerIdent = saksbehandler.navIdent,
                     tilstandslogg =
                         OppgaveTilstandslogg(
                             Tilstandsendring(
@@ -861,20 +862,47 @@ class PostgresOppgaveRepositoryTest {
                         ),
                 )
             val repo = PostgresOppgaveRepository(DatabaseSession(ds))
+            oppgave.overfør(
+                SettOppgaveAnsvarHendelse(oppgave.oppgaveId, beslutter.navIdent, saksbehandler, FjernOppgaveAnsvarÅrsak.FRAVÆR),
+                beslutter,
+            )
+            val overføring = oppgave.tilstandslogg.first()
+            oppgave.sendTilKontroll(SendTilKontrollHendelse(oppgaveId = oppgave.oppgaveId, utførtAv = beslutter))
+            repo.lagre(oppgave)
 
-            repo.tildelOgHentNesteOppgave(
-                nesteOppgaveHendelse = NesteOppgaveHendelse(ansvarligIdent = beslutter.navIdent, utførtAv = beslutter),
-                filter =
-                    TildelNesteOppgaveFilter(
-                        periode = Periode.UBEGRENSET_PERIODE,
-                        emneknaggGruppertPerKategori = emptyMap(),
-                        tilstander = setOf(KLAR_TIL_KONTROLL),
-                        adressebeskyttelseTilganger = setOf(UGRADERT),
-                        harBeslutterRolle = true,
-                        navIdent = beslutter.navIdent,
-                    ),
-            ) shouldBe null
+            repo
+                .hentOppgave(oppgave.oppgaveId)
+                .tilstandslogg
+                .first { it.id == overføring.id }
+                .hendelse shouldBe overføring.hendelse
+            sessionOf(ds).use { session ->
+                session.run(
+                    queryOf(
+                        "SELECT tilstand_id FROM statistikk_kandidat_v1 WHERE tilstand_id = :id",
+                        mapOf("id" to overføring.id),
+                    ).map { it.uuid("tilstand_id") }.asSingle,
+                ) shouldBe null
+            }
+
+            fun nesteTilKontroll(kandidat: Saksbehandler) =
+                repo.tildelOgHentNesteOppgave(
+                    nesteOppgaveHendelse = NesteOppgaveHendelse(ansvarligIdent = kandidat.navIdent, utførtAv = kandidat),
+                    filter =
+                        TildelNesteOppgaveFilter(
+                            periode = Periode.UBEGRENSET_PERIODE,
+                            emneknaggGruppertPerKategori = emptyMap(),
+                            tilstander = setOf(KLAR_TIL_KONTROLL),
+                            adressebeskyttelseTilganger = setOf(UGRADERT),
+                            harBeslutterRolle = TilgangType.BESLUTTER in kandidat.tilganger,
+                            navIdent = kandidat.navIdent,
+                        ),
+                )
+
+            nesteTilKontroll(beslutter) shouldBe null
             repo.hentOppgave(oppgave.oppgaveId).tilstand() shouldBe Oppgave.KlarTilKontroll
+
+            val tidligereSaksbehandler = saksbehandler.copy(tilganger = saksbehandler.tilganger + TilgangType.BESLUTTER)
+            nesteTilKontroll(tidligereSaksbehandler)?.oppgaveId shouldBe oppgave.oppgaveId
         }
     }
 

@@ -18,6 +18,7 @@ import no.nav.dagpenger.saksbehandling.hendelser.DpBehandlingOpprettetHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.FjernOppgaveAnsvarHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.Hendelse
 import no.nav.dagpenger.saksbehandling.hendelser.ReturnerTilSaksbehandlingHendelse
+import no.nav.dagpenger.saksbehandling.hendelser.SettOppgaveAnsvarHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.SkriptHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.SøknadsbehandlingOpprettetHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.TomHendelse
@@ -34,6 +35,24 @@ import kotlin.reflect.KClass
 
 class HendelseJsonSerDerTest {
     private val aUUID = "018fa4fe-8450-7fa2-9e47-cafa81f718cd"
+
+    @Test
+    fun `Tildelingshendelsen kan leses med og uten overføringsårsak`() {
+        val avsender = Saksbehandler("A000001", emptySet())
+        val tildeling = SettOppgaveAnsvarHendelse(UUID.fromString(aUUID), avsender.navIdent, avsender)
+        val overføring = tildeling.copy(ansvarligIdent = "A000002", årsak = FjernOppgaveAnsvarÅrsak.FRAVÆR)
+
+        tildeling.tilJson().tilHendelse<SettOppgaveAnsvarHendelse>() shouldBe tildeling
+        overføring.tilJson().tilHendelse<SettOppgaveAnsvarHendelse>() shouldBe overføring
+        objectMapper.readValue(overføring.tilJson(), TildelingUtenÅrsak::class.java) shouldBe
+            TildelingUtenÅrsak(overføring.oppgaveId, overføring.ansvarligIdent, avsender)
+    }
+
+    private data class TildelingUtenÅrsak(
+        val oppgaveId: UUID,
+        val ansvarligIdent: String,
+        val utførtAv: Saksbehandler,
+    )
 
     private fun behandlingOppretteHendelse(utførtAv: Behandler): BehandlingOpprettetHendelse {
         val uuid = UUID.fromString(aUUID)

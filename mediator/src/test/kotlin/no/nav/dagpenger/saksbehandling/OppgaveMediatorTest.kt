@@ -14,6 +14,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.runBlocking
 import kotliquery.queryOf
 import no.nav.dagpenger.pdl.PDLPerson
@@ -113,6 +114,7 @@ import no.nav.dagpenger.saksbehandling.serder.asUUID
 import no.nav.dagpenger.saksbehandling.skjerming.SkjermingKlient
 import no.nav.dagpenger.saksbehandling.tilbakekreving.Tilbakekreving
 import no.nav.dagpenger.saksbehandling.tilbakekreving.Tilbakekreving.BehandlingStatus
+import no.nav.dagpenger.saksbehandling.tilgangsstyring.SaksbehandlerErIkkeEier
 import no.nav.dagpenger.saksbehandling.utboks.TestUtboks
 import no.nav.dagpenger.saksbehandling.utsending.Utsending
 import no.nav.dagpenger.saksbehandling.utsending.UtsendingMediator
@@ -131,6 +133,38 @@ import kotlin.time.Duration.Companion.seconds
 
 class
 OppgaveMediatorTest {
+    @Test
+    fun `Overføring stopper hvis oppgaven har fått en ny eier under mottakeroppslaget`(): Unit =
+        runBlocking {
+            val oppgave = TestHelper.lagOppgave(tilstand = UnderBehandling, saksbehandlerIdent = saksbehandler.navIdent)
+            val oppdatert =
+                TestHelper.lagOppgave(
+                    oppgaveId = oppgave.oppgaveId,
+                    tilstand = UnderBehandling,
+                    saksbehandlerIdent = "A000002",
+                )
+            val repo = mockk<OppgaveRepository>()
+            every { repo.hentOppgave(oppgave.oppgaveId) } returns oppgave
+            every { repo.hentOppgaveForOppdatering(oppgave.oppgaveId, any(), any()) } returns oppdatert
+            val mediator =
+                OppgaveMediator(
+                    oppgaveRepository = repo,
+                    personMediator = mockk(),
+                    behandlingKlient = mockk(),
+                    utsendingMediator = mockk(),
+                    sakMediator = mockk(),
+                    utboks = mockk(),
+                    transaksjoner = kjørendeTransaksjoner(),
+                    dpMeldekortKlient = mockk(),
+                    finnMottaker = { Saksbehandler(it, emptySet(), setOf(SAKSBEHANDLER)) },
+                )
+
+            shouldThrow<SaksbehandlerErIkkeEier> {
+                mediator.overførOppgave(FjernOppgaveAnsvarHendelse(oppgave.oppgaveId, utførtAv = saksbehandler), "A000001")
+            }
+            verify(exactly = 0) { repo.lagre(any(), any()) }
+        }
+
     private val testIdent = "12345612345"
     private val saksbehandler = Saksbehandler("saksbehandlerIdent", setOf())
     private val beslutter = Saksbehandler("beslutterIdent", setOf(), setOf(BESLUTTER))

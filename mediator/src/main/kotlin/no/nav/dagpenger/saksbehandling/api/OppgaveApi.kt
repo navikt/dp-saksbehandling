@@ -366,7 +366,12 @@ internal fun Route.oppgaveApi(
                             utførtAv = saksbehandler,
                         )
                     withLoggingContext("oppgaveId" to oppgaveId.toString()) {
-                        oppgaveMediator.fristillOppgave(oppgaveAnsvarHendelse)
+                        val mottakerIdent = leggTilbakeOppgave.mottakerIdent
+                        if (mottakerIdent == null) {
+                            oppgaveMediator.fristillOppgave(oppgaveAnsvarHendelse)
+                        } else {
+                            oppgaveMediator.overførOppgave(oppgaveAnsvarHendelse, mottakerIdent)
+                        }
                         call.respond(HttpStatusCode.NoContent)
                     }
                 }

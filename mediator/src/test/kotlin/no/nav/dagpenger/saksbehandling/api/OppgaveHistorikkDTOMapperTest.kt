@@ -55,6 +55,23 @@ class OppgaveHistorikkDTOMapperTest {
         )
 
     @Test
+    fun `Overføring på vent vises med avsender, mottaker og årsak`(): Unit =
+        runBlocking {
+            val avsender = Saksbehandler("A000001", emptySet())
+            val oppslag = mockk<SaksbehandlerOppslag>()
+            coEvery { oppslag.hentSaksbehandlerprofilEllerUkjent(avsender.navIdent) } returns
+                BehandlerDTO(ident = avsender.navIdent, fornavn = "Test", etternavn = "Avsender", enhet = enhet)
+            val hendelse = SettOppgaveAnsvarHendelse(UUIDv7.ny(), "A000002", avsender, FjernOppgaveAnsvarÅrsak.FRAVÆR)
+            val logg = OppgaveTilstandslogg(Tilstandsendring(tilstand = PAA_VENT, hendelse = hendelse))
+
+            val rad = OppgaveHistorikkDTOMapper(mockk(), oppslag).lagOppgaveHistorikk(logg).single()
+
+            rad.tittel shouldBe "Oppgaven er overført"
+            rad.behandler.navn shouldBe "Test Avsender"
+            rad.body shouldBe "Overført til A000002. Årsak: Fravær."
+        }
+
+    @Test
     fun `lage historikk for notat`() {
         runBlocking {
             val beslutter =

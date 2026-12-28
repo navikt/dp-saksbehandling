@@ -83,6 +83,10 @@ Opprettet → KlarTilBehandling → UnderBehandling → FerdigBehandlet
 Additional locking states: `AvventerLåsAvBehandling` and `AvventerOpplåsingAvBehandling` (used during behandling lock/unlock).
 Terminal states: `FerdigBehandlet`, `Avbrutt`, `AvbruttMaskinelt`. Most states can transition to `Avbrutt` via `BehandlingAvbrutt`.
 
+`PUT /oppgave/{oppgaveId}/legg-tilbake` supports an optional `mottakerIdent`. Without it, the task goes back to the queue as before. With it, only the current owner can transfer a task in `UnderBehandling` or `PåVent`; the state and any deadline remain unchanged. `OppgaveMediator.overførOppgave` checks the recipient's groups in Graph without caching, then locks the task and rechecks ownership, state and access before saving.
+
+`Oppgave.overfør` updates both `behandlerIdent` and `sisteSaksbehandlerIdent`. The transfer is recorded as a `SettOppgaveAnsvarHendelse` with a reason. Show this entry in task history, but do not export it as a state change. For «neste oppgave», use `siste_saksbehandler_ident` to exclude the last caseworker from control. The actor who assigned the task is not necessarily the caseworker.
+
 ### Event-Driven Architecture
 
 Uses NAV's **Rapids and Rivers** pattern for Kafka messaging:

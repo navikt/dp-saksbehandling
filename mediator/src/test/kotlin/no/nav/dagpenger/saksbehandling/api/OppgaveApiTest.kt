@@ -98,6 +98,7 @@ import no.nav.dagpenger.saksbehandling.hendelser.SettOppgaveAnsvarHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.SlettNotatHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.UtsettOppgaveHendelse
 import no.nav.dagpenger.saksbehandling.pdl.PDLKlient
+import no.nav.dagpenger.saksbehandling.saksbehandler.SaksbehandlerTilgangsoppslagFeilet
 import no.nav.dagpenger.saksbehandling.serder.objectMapper
 import org.intellij.lang.annotations.Language
 import org.junit.jupiter.api.Test
@@ -914,6 +915,28 @@ class OppgaveApiTest {
                 forventetFjernOppgaveAnsvarHendelse,
             )
         }
+    }
+
+    @Test
+    fun `Legg tilbake med mottaker overfører oppgaven og rapporterer oppslagsfeil separat`() {
+        val oppgaveId = UUIDv7.ny()
+        val oppgaveMediator = mockk<OppgaveMediator>()
+        val hendelse = FjernOppgaveAnsvarHendelse(oppgaveId, FjernOppgaveAnsvarÅrsak.FRAVÆR, TestHelper.saksbehandler)
+
+        coEvery { oppgaveMediator.overførOppgave(hendelse, "A000001") } just runs
+        coEvery { oppgaveMediator.overførOppgave(hendelse, "A000002") } throws SaksbehandlerTilgangsoppslagFeilet()
+
+        withOppgaveApi(oppgaveMediator = oppgaveMediator) {
+            for ((mottaker, status) in listOf("A000001" to HttpStatusCode.NoContent, "A000002" to HttpStatusCode.BadGateway)) {
+                client
+                    .put("oppgave/$oppgaveId/legg-tilbake") {
+                        autentisert()
+                        contentType(ContentType.Application.Json)
+                        setBody("""{"aarsak":"FRAVÆR","mottakerIdent":"$mottaker"}""")
+                    }.status shouldBe status
+            }
+        }
+        verify(exactly = 0) { oppgaveMediator.fristillOppgave(any()) }
     }
 
     @Test

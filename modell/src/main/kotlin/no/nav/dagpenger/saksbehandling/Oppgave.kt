@@ -296,6 +296,42 @@ data class Oppgave private constructor(
         tilstand.utsett(this, utsettOppgaveHendelse)
     }
 
+    fun sjekkKanOverføre(avsender: Saksbehandler) {
+        try {
+            tilgangskontrollPerson(avsender)
+        } catch (_: ManglendeTilgang) {
+            throw ManglendeTilgang("Du har ikke tilgang til å overføre oppgaven")
+        }
+        if (tilstand != UnderBehandling && tilstand != PåVent) {
+            throw Tilstand.UlovligTilstandsendringException("Oppgaven kan bare overføres under behandling eller på vent")
+        }
+        if (!erEierAvOppgave(avsender)) {
+            throw SaksbehandlerErIkkeEier("Du må ha ansvar for oppgaven for å overføre den")
+        }
+    }
+
+    fun overfør(
+        hendelse: SettOppgaveAnsvarHendelse,
+        mottaker: Saksbehandler,
+    ) {
+        require(hendelse.oppgaveId == oppgaveId && hendelse.ansvarligIdent == mottaker.navIdent) { "Ugyldig oppgaveoverføring" }
+        require(hendelse.erOverføring()) { "Oppgi en annen mottaker og en årsak" }
+        require(hendelse.årsak != FjernOppgaveAnsvarÅrsak.INHABILITET) { "Oppgaven kan ikke overføres ved inhabilitet" }
+        sjekkKanOverføre(hendelse.utførtAv)
+        if (TilgangType.SAKSBEHANDLER !in mottaker.tilganger) {
+            throw ManglendeTilgang("Mottakeren kan ikke overta oppgaven")
+        }
+        try {
+            tilgangskontrollPerson(mottaker)
+        } catch (_: ManglendeTilgang) {
+            throw ManglendeTilgang("Mottakeren kan ikke overta oppgaven")
+        }
+        behandlerIdent = mottaker.navIdent
+        sisteSaksbehandlerIdent = mottaker.navIdent
+        if (sisteBeslutterIdent == mottaker.navIdent) sisteBeslutterIdent = null
+        endreTilstand(tilstand, hendelse)
+    }
+
     fun sendTilKontroll(sendTilKontrollHendelse: SendTilKontrollHendelse) {
         tilgangskontrollPerson(sendTilKontrollHendelse.utførtAv)
         tilstand.sendTilKontroll(this, sendTilKontrollHendelse)
@@ -803,8 +839,9 @@ data class Oppgave private constructor(
                 }
 
                 TIL_GODKJENNING -> {
-                    if (oppgave.sisteBeslutterIdent == null) {
+                    if (oppgave.sisteBeslutterIdent == null || oppgave.sisteBeslutterIdent == oppgave.sisteSaksbehandlerIdent) {
                         oppgave.behandlerIdent = null
+                        oppgave.sisteBeslutterIdent = null
                         oppgave.endreTilstand(KlarTilKontroll, hendelse)
                     } else {
                         oppgave.behandlerIdent = oppgave.sisteBeslutterIdent

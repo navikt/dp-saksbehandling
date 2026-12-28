@@ -44,6 +44,7 @@ import no.nav.dagpenger.saksbehandling.db.person.PostgresPersonRepository
 import no.nav.dagpenger.saksbehandling.erDatertEmneknagg
 import no.nav.dagpenger.saksbehandling.hendelser.Hendelse
 import no.nav.dagpenger.saksbehandling.hendelser.NesteOppgaveHendelse
+import no.nav.dagpenger.saksbehandling.hendelser.SettOppgaveAnsvarHendelse
 import no.nav.dagpenger.saksbehandling.serder.rehydrerHendelse
 import no.nav.dagpenger.saksbehandling.serder.tilJson
 import org.postgresql.util.PGobject
@@ -267,20 +268,6 @@ class PostgresOppgaveRepository(
                     FROM        oppgave_v1    oppg
                     JOIN        behandling_v1 beha ON beha.id = oppg.behandling_id
                     JOIN        person_v1     pers ON pers.id = beha.person_id
-                    JOIN        oppgave_tilstand_logg_v1 logg ON logg.id = 
-                            (   SELECT logg2.id
-                                FROM   oppgave_tilstand_logg_v1 logg2
-                                WHERE  logg2.oppgave_id = oppg.id
-                                AND    logg2.tilstand = 'UNDER_BEHANDLING'
-                                AND    logg2.hendelse_type IN ('NesteOppgaveHendelse','SettOppgaveAnsvarHendelse')
-                                AND    logg2.tidspunkt = 
-                                (   SELECT MAX(logg3.tidspunkt)
-                                    FROM   oppgave_tilstand_logg_v1 logg3
-                                    WHERE  logg3.oppgave_id = oppg.id
-                                    AND    logg3.tilstand = 'UNDER_BEHANDLING'
-                                    AND    logg3.hendelse_type IN ('NesteOppgaveHendelse','SettOppgaveAnsvarHendelse')
-                                )
-                        )
                     LEFT JOIN   tilbakekreving_v1 tilb ON tilb.id = beha.id
                     $sendtTilKontrollFrom
                     WHERE       :har_beslutter_rolle
@@ -291,7 +278,6 @@ class PostgresOppgaveRepository(
                     AND       ( NOT pers.skjermes_som_egne_ansatte
                              OR :har_tilgang_til_egne_ansatte )
                     AND         pers.adressebeskyttelse_gradering IN ($tillatteGraderinger) 
-                    AND         logg.hendelse->'utførtAv'->>'navIdent'::text != :navIdent
                     AND         oppg.siste_saksbehandler_ident != :navIdent
                     AND NOT EXISTS (
                         SELECT 1 FROM inhabilitet_v1 inh
@@ -1319,7 +1305,8 @@ private fun PostgresUnitOfWork.lagre(
                     ),
             ).asUpdate,
         )
-    if (antallLagrede > 0) {
+    val erOverføring = (tilstandsendring.hendelse as? SettOppgaveAnsvarHendelse)?.erOverføring() == true
+    if (antallLagrede > 0 && !erOverføring) {
         registrerStatistikkKandidat(tilstandsendring.id)
     }
 }

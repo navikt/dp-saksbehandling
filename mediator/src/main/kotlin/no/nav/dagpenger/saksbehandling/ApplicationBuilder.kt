@@ -208,6 +208,7 @@ internal class ApplicationBuilder(
                         utboks = utboks,
                         transaksjoner = Transaksjoner(databaseSession),
                         dpMeldekortKlient = dpMeldekortKlient,
+                        finnMottaker = saksbehandlerOppslag::finnSaksbehandlerMedTilganger,
                     )
                 val tilbakekrevingMediator =
                     TilbakekrevingMediator(

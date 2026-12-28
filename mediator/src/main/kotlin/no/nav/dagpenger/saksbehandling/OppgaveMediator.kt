@@ -18,6 +18,7 @@ import no.nav.dagpenger.saksbehandling.behandling.BehandlingException
 import no.nav.dagpenger.saksbehandling.behandling.BehandlingKlient
 import no.nav.dagpenger.saksbehandling.db.Transaksjoner
 import no.nav.dagpenger.saksbehandling.db.Transaksjonskontekst
+import no.nav.dagpenger.saksbehandling.db.oppgave.DataNotFoundException
 import no.nav.dagpenger.saksbehandling.db.oppgave.OppgaveOversikt
 import no.nav.dagpenger.saksbehandling.db.oppgave.OppgaveOversiktResultat
 import no.nav.dagpenger.saksbehandling.db.oppgave.OppgaveRepository
@@ -57,6 +58,7 @@ import no.nav.dagpenger.saksbehandling.meldekort.BrukerHarEndretMeldesyklusExcep
 import no.nav.dagpenger.saksbehandling.meldekort.DpMeldekortKlient
 import no.nav.dagpenger.saksbehandling.meldekort.meldekortPeriodeBehov
 import no.nav.dagpenger.saksbehandling.sak.SakMediator
+import no.nav.dagpenger.saksbehandling.saksbehandler.SaksbehandlerTilgangsoppslagFeilet
 import no.nav.dagpenger.saksbehandling.utboks.Utboks
 import no.nav.dagpenger.saksbehandling.utsending.UtsendingMediator
 import java.time.LocalDate
@@ -76,6 +78,7 @@ class OppgaveMediator(
     private val utboks: Utboks,
     private val transaksjoner: Transaksjoner,
     private val dpMeldekortKlient: DpMeldekortKlient,
+    private val finnMottaker: suspend (String) -> Saksbehandler? = { throw SaksbehandlerTilgangsoppslagFeilet() },
 ) {
     fun lagOppgaveForInnsendingBehandling(
         innsendingMottattHendelse: InnsendingMottattHendelse,
@@ -296,6 +299,33 @@ class OppgaveMediator(
                     }
                 }
             }
+    }
+
+    suspend fun overførOppgave(
+        hendelse: FjernOppgaveAnsvarHendelse,
+        mottakerIdent: String,
+    ) {
+        require(mottakerIdent.matches(Regex("[A-Za-z][0-9]{6}"))) { "Ugyldig mottakerident" }
+        val ident = mottakerIdent.uppercase()
+        require(!ident.equals(hendelse.utførtAv.navIdent, ignoreCase = true)) { "Oppgi en annen mottaker enn deg selv" }
+        require(hendelse.årsak != FjernOppgaveAnsvarÅrsak.INHABILITET) { "Oppgaven kan ikke overføres ved inhabilitet" }
+
+        oppgaveRepository.hentOppgave(hendelse.oppgaveId).sjekkKanOverføre(hendelse.utførtAv)
+        val mottaker = finnMottaker(ident) ?: throw DataNotFoundException("Fant ikke mottakeren")
+        transaksjoner.transaksjon { aktiv ->
+            val oppgave = oppgaveRepository.hentOppgaveForOppdatering(hendelse.oppgaveId, aktiv, lockTimeout = 2.seconds)
+            oppgave.overfør(
+                hendelse =
+                    SettOppgaveAnsvarHendelse(
+                        oppgaveId = hendelse.oppgaveId,
+                        ansvarligIdent = ident,
+                        utførtAv = hendelse.utførtAv,
+                        årsak = hendelse.årsak,
+                    ),
+                mottaker = mottaker,
+            )
+            oppgaveRepository.lagre(oppgave, aktiv)
+        }
     }
 
     fun tildelOppgave(settOppgaveAnsvarHendelse: SettOppgaveAnsvarHendelse): Oppgave =

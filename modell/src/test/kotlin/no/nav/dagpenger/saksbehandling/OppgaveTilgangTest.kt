@@ -2,6 +2,7 @@ package no.nav.dagpenger.saksbehandling
 
 import io.kotest.assertions.throwables.shouldNotThrow
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.shouldBe
 import no.nav.dagpenger.saksbehandling.AdressebeskyttelseGradering.FORTROLIG
 import no.nav.dagpenger.saksbehandling.AdressebeskyttelseGradering.STRENGT_FORTROLIG
 import no.nav.dagpenger.saksbehandling.AdressebeskyttelseGradering.STRENGT_FORTROLIG_UTLAND
@@ -11,6 +12,7 @@ import no.nav.dagpenger.saksbehandling.ModellTestHelper.lagOppgave
 import no.nav.dagpenger.saksbehandling.ModellTestHelper.lagSaksbehandler
 import no.nav.dagpenger.saksbehandling.Oppgave.Tilstand.Type.KLAR_TIL_BEHANDLING
 import no.nav.dagpenger.saksbehandling.Oppgave.Tilstand.Type.KLAR_TIL_KONTROLL
+import no.nav.dagpenger.saksbehandling.Oppgave.Tilstand.Type.PAA_VENT
 import no.nav.dagpenger.saksbehandling.Oppgave.Tilstand.Type.UNDER_BEHANDLING
 import no.nav.dagpenger.saksbehandling.Oppgave.Tilstand.Type.UNDER_KONTROLL
 import no.nav.dagpenger.saksbehandling.TilgangType.BESLUTTER
@@ -26,6 +28,7 @@ import no.nav.dagpenger.saksbehandling.hendelser.SendTilKontrollHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.SettOppgaveAnsvarHendelse
 import no.nav.dagpenger.saksbehandling.hendelser.UtsettOppgaveHendelse
 import no.nav.dagpenger.saksbehandling.tilgangsstyring.ManglendeTilgang
+import no.nav.dagpenger.saksbehandling.tilgangsstyring.SaksbehandlerErIkkeEier
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
@@ -34,6 +37,62 @@ import java.time.LocalDate
 import java.util.stream.Stream
 
 class OppgaveTilgangTest {
+    @Test
+    fun `Overføring på vent beholder fristen og gjør mottakeren til siste saksbehandler`() {
+        val avsender = lagSaksbehandler("avsender")
+        val mottaker = lagSaksbehandler("mottaker")
+        val frist = LocalDate.now().plusDays(7)
+        val oppgave = lagOppgave(PAA_VENT, saksbehandler = avsender, utsattTil = frist)
+        val hendelse = SettOppgaveAnsvarHendelse(oppgave.oppgaveId, mottaker.navIdent, avsender, FjernOppgaveAnsvarÅrsak.FRAVÆR)
+
+        oppgave.overfør(hendelse, mottaker)
+
+        oppgave.tilstand().type shouldBe PAA_VENT
+        oppgave.utsattTil() shouldBe frist
+        oppgave.behandlerIdent shouldBe mottaker.navIdent
+        oppgave.sisteSaksbehandlerIdent shouldBe mottaker.navIdent
+        oppgave.tilstandslogg.first().hendelse shouldBe hendelse
+    }
+
+    @Test
+    fun `Overføring krever at avsender eier oppgaven og mottaker har rolle og persontilgang`() {
+        val avsender = lagSaksbehandler("avsender")
+        val mottaker = lagSaksbehandler("mottaker")
+        val oppgave =
+            lagOppgave(
+                UNDER_BEHANDLING,
+                saksbehandler = avsender,
+                inhabileSaksbehandlerIdenter = listOf(mottaker.navIdent),
+            )
+        val hendelse = SettOppgaveAnsvarHendelse(oppgave.oppgaveId, mottaker.navIdent, avsender, FjernOppgaveAnsvarÅrsak.FRAVÆR)
+
+        shouldThrow<SaksbehandlerErIkkeEier> {
+            oppgave.overfør(hendelse.copy(utførtAv = lagSaksbehandler("annen")), mottaker)
+        }
+        val utenSaksbehandlerrolle = lagSaksbehandler("utenrolle", BESLUTTER)
+        shouldThrow<ManglendeTilgang> {
+            oppgave.overfør(hendelse.copy(ansvarligIdent = utenSaksbehandlerrolle.navIdent), utenSaksbehandlerrolle)
+        }
+        shouldThrow<ManglendeTilgang> {
+            oppgave.overfør(hendelse, mottaker)
+        }.message shouldBe "Mottakeren kan ikke overta oppgaven"
+        oppgave.behandlerIdent shouldBe avsender.navIdent
+    }
+
+    @Test
+    fun `Tidligere beslutter kan ikke få tilbake til kontroll en oppgave som er overført til seg`() {
+        val avsender = lagSaksbehandler("avsender")
+        val mottaker = lagSaksbehandler("mottaker")
+        val oppgave = lagOppgave(UNDER_BEHANDLING, saksbehandler = avsender, beslutter = mottaker)
+        val hendelse = SettOppgaveAnsvarHendelse(oppgave.oppgaveId, mottaker.navIdent, avsender, FjernOppgaveAnsvarÅrsak.FRAVÆR)
+
+        oppgave.overfør(hendelse, mottaker)
+        oppgave.sendTilKontroll(SendTilKontrollHendelse(oppgaveId = oppgave.oppgaveId, utførtAv = mottaker))
+
+        oppgave.tilstand().type shouldBe KLAR_TIL_KONTROLL
+        oppgave.behandlerIdent shouldBe null
+    }
+
     private val saksbehandlerUtenEkstraTilganger =
         Saksbehandler(
             navIdent = "saksbehandler",
