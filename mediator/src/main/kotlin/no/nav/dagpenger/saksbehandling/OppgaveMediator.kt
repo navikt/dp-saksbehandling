@@ -310,7 +310,7 @@ class OppgaveMediator(
         require(!ident.equals(hendelse.utførtAv.navIdent, ignoreCase = true)) { "Oppgi en annen mottaker enn deg selv" }
         require(hendelse.årsak != FjernOppgaveAnsvarÅrsak.INHABILITET) { "Oppgaven kan ikke overføres ved inhabilitet" }
 
-        oppgaveRepository.hentOppgave(hendelse.oppgaveId).sjekkKanOverføre(hendelse.utførtAv)
+        oppgaveRepository.hentOppgave(hendelse.oppgaveId).sjekkAvsenderKanOverføre(hendelse.utførtAv)
         val mottaker = finnMottaker(ident) ?: throw DataNotFoundException("Fant ikke mottakeren")
         transaksjoner.transaksjon { aktiv ->
             val oppgave = oppgaveRepository.hentOppgaveForOppdatering(hendelse.oppgaveId, aktiv, lockTimeout = 2.seconds)

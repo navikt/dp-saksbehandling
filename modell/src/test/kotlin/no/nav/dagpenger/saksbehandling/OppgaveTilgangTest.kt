@@ -32,6 +32,7 @@ import no.nav.dagpenger.saksbehandling.tilgangsstyring.SaksbehandlerErIkkeEier
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.MethodSource
 import java.time.LocalDate
 import java.util.stream.Stream
@@ -52,6 +53,47 @@ class OppgaveTilgangTest {
         oppgave.behandlerIdent shouldBe mottaker.navIdent
         oppgave.sisteSaksbehandlerIdent shouldBe mottaker.navIdent
         oppgave.tilstandslogg.first().hendelse shouldBe hendelse
+    }
+
+    @ParameterizedTest
+    @EnumSource(Oppgave.Tilstand.Type::class)
+    fun `Overføring er bare tillatt under behandling og på vent`(tilstandType: Oppgave.Tilstand.Type) {
+        val avsender = lagSaksbehandler("avsender")
+        val mottaker = lagSaksbehandler("mottaker")
+        val oppgave =
+            lagOppgave(tilstandType).let {
+                // Avsender eier oppgaven i alle tilstander, slik at bare tilstanden kan stoppe overføringen
+                Oppgave.rehydrer(
+                    oppgaveId = it.oppgaveId,
+                    behandlerIdent = avsender.navIdent,
+                    sisteSaksbehandlerIdent = avsender.navIdent,
+                    sisteBeslutterIdent = null,
+                    opprettet = it.opprettet,
+                    emneknagger = it.emneknagger,
+                    tilstand = it.tilstand(),
+                    utsattTil = null,
+                    person = it.person,
+                    behandling = it.behandling,
+                    meldingOmVedtak =
+                        Oppgave.MeldingOmVedtak(
+                            kilde = Oppgave.MeldingOmVedtakKilde.DP_SAK,
+                            kontrollertGosysBrev = Oppgave.KontrollertBrev.IKKE_RELEVANT,
+                        ),
+                )
+            }
+        val hendelse = SettOppgaveAnsvarHendelse(oppgave.oppgaveId, mottaker.navIdent, avsender, FjernOppgaveAnsvarÅrsak.FRAVÆR)
+
+        if (tilstandType in setOf(UNDER_BEHANDLING, PAA_VENT)) {
+            oppgave.overfør(hendelse, mottaker)
+            oppgave.behandlerIdent shouldBe mottaker.navIdent
+        } else {
+            shouldThrow<Oppgave.Tilstand.UlovligTilstandsendringException> {
+                oppgave.overfør(hendelse, mottaker)
+            }
+            oppgave.behandlerIdent shouldBe avsender.navIdent
+            oppgave.sisteSaksbehandlerIdent shouldBe avsender.navIdent
+        }
+        oppgave.tilstand().type shouldBe tilstandType
     }
 
     @Test

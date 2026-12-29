@@ -296,14 +296,11 @@ data class Oppgave private constructor(
         tilstand.utsett(this, utsettOppgaveHendelse)
     }
 
-    fun sjekkKanOverføre(avsender: Saksbehandler) {
+    fun sjekkAvsenderKanOverføre(avsender: Saksbehandler) {
         try {
             tilgangskontrollPerson(avsender)
         } catch (_: ManglendeTilgang) {
             throw ManglendeTilgang("Du har ikke tilgang til å overføre oppgaven")
-        }
-        if (tilstand != UnderBehandling && tilstand != PåVent) {
-            throw Tilstand.UlovligTilstandsendringException("Oppgaven kan bare overføres under behandling eller på vent")
         }
         if (!erEierAvOppgave(avsender)) {
             throw SaksbehandlerErIkkeEier("Du må ha ansvar for oppgaven for å overføre den")
@@ -317,7 +314,7 @@ data class Oppgave private constructor(
         require(hendelse.oppgaveId == oppgaveId && hendelse.ansvarligIdent == mottaker.navIdent) { "Ugyldig oppgaveoverføring" }
         require(hendelse.erOverføring()) { "Oppgi en annen mottaker og en årsak" }
         require(hendelse.årsak != FjernOppgaveAnsvarÅrsak.INHABILITET) { "Oppgaven kan ikke overføres ved inhabilitet" }
-        sjekkKanOverføre(hendelse.utførtAv)
+        sjekkAvsenderKanOverføre(hendelse.utførtAv)
         if (TilgangType.SAKSBEHANDLER !in mottaker.tilganger) {
             throw ManglendeTilgang("Mottakeren kan ikke overta oppgaven")
         }
@@ -326,6 +323,13 @@ data class Oppgave private constructor(
         } catch (_: ManglendeTilgang) {
             throw ManglendeTilgang("Mottakeren kan ikke overta oppgaven")
         }
+        tilstand.overfør(this, hendelse, mottaker)
+    }
+
+    private fun overførTil(
+        mottaker: Saksbehandler,
+        hendelse: SettOppgaveAnsvarHendelse,
+    ) {
         behandlerIdent = mottaker.navIdent
         sisteSaksbehandlerIdent = mottaker.navIdent
         if (sisteBeslutterIdent == mottaker.navIdent) sisteBeslutterIdent = null
@@ -699,6 +703,14 @@ data class Oppgave private constructor(
             }
         }
 
+        override fun overfør(
+            oppgave: Oppgave,
+            hendelse: SettOppgaveAnsvarHendelse,
+            mottaker: Saksbehandler,
+        ) {
+            oppgave.overførTil(mottaker, hendelse)
+        }
+
         override fun utsett(
             oppgave: Oppgave,
             utsettOppgaveHendelse: UtsettOppgaveHendelse,
@@ -998,6 +1010,14 @@ data class Oppgave private constructor(
             oppgave.behandlerIdent = settOppgaveAnsvarHendelse.ansvarligIdent
             oppgave.sisteSaksbehandlerIdent = settOppgaveAnsvarHendelse.ansvarligIdent
             oppgave.utsattTil = null
+        }
+
+        override fun overfør(
+            oppgave: Oppgave,
+            hendelse: SettOppgaveAnsvarHendelse,
+            mottaker: Saksbehandler,
+        ) {
+            oppgave.overførTil(mottaker, hendelse)
         }
 
         override fun fjernAnsvar(
@@ -1610,6 +1630,17 @@ data class Oppgave private constructor(
             ulovligTilstandsendring(
                 oppgaveId = oppgave.oppgaveId,
                 message = "Kan ikke håndtere hendelse om å tildele oppgave i tilstand $type",
+            )
+        }
+
+        fun overfør(
+            oppgave: Oppgave,
+            hendelse: SettOppgaveAnsvarHendelse,
+            mottaker: Saksbehandler,
+        ) {
+            ulovligTilstandsendring(
+                oppgaveId = oppgave.oppgaveId,
+                message = "Kan ikke overføre oppgave i tilstand $type",
             )
         }
 
