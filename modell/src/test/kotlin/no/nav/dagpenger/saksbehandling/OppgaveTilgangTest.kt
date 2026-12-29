@@ -60,27 +60,8 @@ class OppgaveTilgangTest {
     fun `Overføring er bare tillatt under behandling og på vent`(tilstandType: Oppgave.Tilstand.Type) {
         val avsender = lagSaksbehandler("avsender")
         val mottaker = lagSaksbehandler("mottaker")
-        val oppgave =
-            lagOppgave(tilstandType).let {
-                // Avsender eier oppgaven i alle tilstander, slik at bare tilstanden kan stoppe overføringen
-                Oppgave.rehydrer(
-                    oppgaveId = it.oppgaveId,
-                    behandlerIdent = avsender.navIdent,
-                    sisteSaksbehandlerIdent = avsender.navIdent,
-                    sisteBeslutterIdent = null,
-                    opprettet = it.opprettet,
-                    emneknagger = it.emneknagger,
-                    tilstand = it.tilstand(),
-                    utsattTil = null,
-                    person = it.person,
-                    behandling = it.behandling,
-                    meldingOmVedtak =
-                        Oppgave.MeldingOmVedtak(
-                            kilde = Oppgave.MeldingOmVedtakKilde.DP_SAK,
-                            kontrollertGosysBrev = Oppgave.KontrollertBrev.IKKE_RELEVANT,
-                        ),
-                )
-            }
+        val oppgave = lagOppgave(tilstandType, saksbehandler = avsender)
+        val eierFørOverføring = oppgave.behandlerIdent
         val hendelse = SettOppgaveAnsvarHendelse(oppgave.oppgaveId, mottaker.navIdent, avsender, FjernOppgaveAnsvarÅrsak.FRAVÆR)
 
         if (tilstandType in setOf(UNDER_BEHANDLING, PAA_VENT)) {
@@ -90,7 +71,7 @@ class OppgaveTilgangTest {
             shouldThrow<Oppgave.Tilstand.UlovligTilstandsendringException> {
                 oppgave.overfør(hendelse, mottaker)
             }
-            oppgave.behandlerIdent shouldBe avsender.navIdent
+            oppgave.behandlerIdent shouldBe eierFørOverføring
             oppgave.sisteSaksbehandlerIdent shouldBe avsender.navIdent
         }
         oppgave.tilstand().type shouldBe tilstandType
@@ -115,9 +96,9 @@ class OppgaveTilgangTest {
         shouldThrow<ManglendeTilgang> {
             oppgave.overfør(hendelse.copy(ansvarligIdent = utenSaksbehandlerrolle.navIdent), utenSaksbehandlerrolle)
         }
-        shouldThrow<ManglendeTilgang> {
+        shouldThrow<Inhabil> {
             oppgave.overfør(hendelse, mottaker)
-        }.message shouldBe "Mottakeren kan ikke overta oppgaven"
+        }
         oppgave.behandlerIdent shouldBe avsender.navIdent
     }
 

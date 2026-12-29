@@ -296,17 +296,6 @@ data class Oppgave private constructor(
         tilstand.utsett(this, utsettOppgaveHendelse)
     }
 
-    fun sjekkAvsenderKanOverføre(avsender: Saksbehandler) {
-        try {
-            tilgangskontrollPerson(avsender)
-        } catch (_: ManglendeTilgang) {
-            throw ManglendeTilgang("Du har ikke tilgang til å overføre oppgaven")
-        }
-        if (!erEierAvOppgave(avsender)) {
-            throw SaksbehandlerErIkkeEier("Du må ha ansvar for oppgaven for å overføre den")
-        }
-    }
-
     fun overfør(
         hendelse: SettOppgaveAnsvarHendelse,
         mottaker: Saksbehandler,
@@ -314,15 +303,7 @@ data class Oppgave private constructor(
         require(hendelse.oppgaveId == oppgaveId && hendelse.ansvarligIdent == mottaker.navIdent) { "Ugyldig oppgaveoverføring" }
         require(hendelse.erOverføring()) { "Oppgi en annen mottaker og en årsak" }
         require(hendelse.årsak != FjernOppgaveAnsvarÅrsak.INHABILITET) { "Oppgaven kan ikke overføres ved inhabilitet" }
-        sjekkAvsenderKanOverføre(hendelse.utførtAv)
-        if (TilgangType.SAKSBEHANDLER !in mottaker.tilganger) {
-            throw ManglendeTilgang("Mottakeren kan ikke overta oppgaven")
-        }
-        try {
-            tilgangskontrollPerson(mottaker)
-        } catch (_: ManglendeTilgang) {
-            throw ManglendeTilgang("Mottakeren kan ikke overta oppgaven")
-        }
+        tilgangskontrollPerson(hendelse.utførtAv)
         tilstand.overfør(this, hendelse, mottaker)
     }
 
@@ -330,6 +311,10 @@ data class Oppgave private constructor(
         mottaker: Saksbehandler,
         hendelse: SettOppgaveAnsvarHendelse,
     ) {
+        if (TilgangType.SAKSBEHANDLER !in mottaker.tilganger) {
+            throw ManglendeTilgang("Mottakeren kan ikke overta oppgaven")
+        }
+        tilgangskontrollPerson(mottaker)
         behandlerIdent = mottaker.navIdent
         sisteSaksbehandlerIdent = mottaker.navIdent
         if (sisteBeslutterIdent == mottaker.navIdent) sisteBeslutterIdent = null
@@ -708,6 +693,11 @@ data class Oppgave private constructor(
             hendelse: SettOppgaveAnsvarHendelse,
             mottaker: Saksbehandler,
         ) {
+            requireEierskapTilOppgave(
+                oppgave = oppgave,
+                saksbehandler = hendelse.utførtAv,
+                hendelseNavn = hendelse.javaClass.simpleName,
+            )
             oppgave.overførTil(mottaker, hendelse)
         }
 
@@ -1017,6 +1007,11 @@ data class Oppgave private constructor(
             hendelse: SettOppgaveAnsvarHendelse,
             mottaker: Saksbehandler,
         ) {
+            requireEierskapTilOppgave(
+                oppgave = oppgave,
+                saksbehandler = hendelse.utførtAv,
+                hendelseNavn = hendelse.javaClass.simpleName,
+            )
             oppgave.overførTil(mottaker, hendelse)
         }
 
