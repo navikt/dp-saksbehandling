@@ -305,7 +305,6 @@ class OppgaveMediator(
         hendelse: FjernOppgaveAnsvarHendelse,
         mottakerIdent: String,
     ) {
-        require(mottakerIdent.matches(Regex("[A-Za-z][0-9]{6}"))) { "Ugyldig mottakerident" }
         val ident = mottakerIdent.uppercase()
         require(!ident.equals(hendelse.utførtAv.navIdent, ignoreCase = true)) { "Oppgi en annen mottaker enn deg selv" }
         require(hendelse.årsak != FjernOppgaveAnsvarÅrsak.INHABILITET) { "Oppgaven kan ikke overføres ved inhabilitet" }

@@ -179,7 +179,6 @@ internal class SaksbehandlerOppslagImpl(
         }
 
     override suspend fun finnSaksbehandlerMedTilganger(navIdent: String): Saksbehandler? {
-        require(navIdent.matches(Regex("[A-Z][0-9]{6}"))) { "Ugyldig saksbehandlerident" }
         try {
             val token = tokenProvider()
             val bruker =
@@ -208,11 +207,13 @@ internal class SaksbehandlerOppslagImpl(
         token: String,
         timeoutMillis: Long? = null,
     ): GraphBruker? {
+        // I OData escapes ' som '' for at verdien ikke skal kunne endre filteret.
+        val escapetNavIdent = navIdent.replace("'", "''")
         val brukere =
             httpClient
                 .get(graphBrukereUrl) {
                     parameter("\$count", true)
-                    parameter("\$filter", "onPremisesSamAccountName eq '$navIdent'")
+                    parameter("\$filter", "onPremisesSamAccountName eq '$escapetNavIdent'")
                     parameter("\$select", "id,givenName,surname,streetAddress")
                     header("ConsistencyLevel", "eventual")
                     bearerAuth(token)

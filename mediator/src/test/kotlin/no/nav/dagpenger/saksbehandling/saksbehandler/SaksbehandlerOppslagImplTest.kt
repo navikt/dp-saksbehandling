@@ -97,6 +97,24 @@ class SaksbehandlerOppslagImplTest {
         }
 
     @Test
+    fun `Oppslagene godtar alle identformater og escaper apostrof i Graph-filteret`(): Unit =
+        runBlocking {
+            val engine = MockEngine { respond("""{"value":[]}""", headers = headersOf(HttpHeaders.ContentType, "application/json")) }
+            val oppslag = lagOppslag(engine)
+
+            oppslag.finnSaksbehandlerMedTilganger("annet-format") shouldBe null
+            oppslag.finnSaksbehandlerMedTilganger("X' or givenName eq 'Y") shouldBe null
+            oppslag.finnSaksbehandlerprofil("X' or givenName eq 'Y") shouldBe SaksbehandlerOppslag.Profilresultat.IkkeFunnet
+
+            engine.requestHistory.map { it.url.parameters["\$filter"] } shouldBe
+                listOf(
+                    "onPremisesSamAccountName eq 'annet-format'",
+                    "onPremisesSamAccountName eq 'X'' or givenName eq ''Y'",
+                    "onPremisesSamAccountName eq 'X'' or givenName eq ''Y'",
+                )
+        }
+
+    @Test
     fun `Tilgangsoppslaget avviser et ufullstendig gruppesvar uten å hente neste side`(): Unit =
         runBlocking {
             val brukerId = "00000000-0000-0000-0000-000000000001"

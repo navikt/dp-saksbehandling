@@ -2413,7 +2413,6 @@ components:
           $ref: '#/components/schemas/LeggTilbakeAarsak'
         mottakerIdent:
           type: string
-          pattern: '^[A-Za-z][0-9]{6}$'
           description: Nav-ident til mottakeren. Utelat feltet for å legge oppgaven tilbake i oppgavelisten.
       required:
         - aarsak
