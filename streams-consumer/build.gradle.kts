@@ -15,8 +15,8 @@ avro {
     outputCharacterEncoding.set("UTF-8")
 }
 
-val kafkaVersion = "8.4.1-ce"
-val confluentVersion = "8.4.1"
+val kafkaVersion = "8.4.2-ce"
+val confluentVersion = "8.4.2"
 
 dependencies {
     api("org.apache.kafka:kafka-streams:$kafkaVersion")
